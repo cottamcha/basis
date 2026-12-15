@@ -1,0 +1,573 @@
+.home {
+  display: grid;
+  gap: var(--gap);
+}
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px 7px;
+}
+.today {
+  color: var(--soft);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 24px;
+  margin-top: 7px;
+}
+.today i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.today time {
+  font: inherit;
+}
+.today .zone {
+  font-weight: 435;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(384px, 1fr);
+  gap: var(--gap);
+}
+.projection,
+.quick {
+  gap: clamp(13px, 1.05vw, 18px);
+  --surfaceTop: color-mix(in srgb, var(--surface) 86%, transparent);
+  background:
+    linear-gradient(160deg, var(--wash), transparent 38%),
+    linear-gradient(165deg, var(--surfaceTop), var(--surface) 95%);
+  box-shadow:
+    inset 0 1px 0 var(--wash),
+    0 22px 40px -30px #030b213d;
+}
+.projection {
+  background:
+    radial-gradient(
+      ellipse 65% 70% at 90% 20%,
+      color-mix(in srgb, var(--sky) 8%, transparent),
+      transparent
+    ),
+    linear-gradient(155deg, var(--surfaceTop), var(--surface));
+}
+.projectHead {
+  min-height: 29px;
+}
+.summary {
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.summary .tabs {
+  min-width: 192px;
+  margin-bottom: 5px;
+}
+.summary .tabs button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.summary small {
+  font-size: 13px;
+}
+.big {
+  font-size: clamp(35px, 3.5vw, 56px);
+  letter-spacing: -0.057em;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  animation: numberIn 0.28s;
+}
+.big span {
+  color: var(--muted);
+  font-size: 0.79em;
+  letter-spacing: -0.035em;
+}
+.summary .row {
+  gap: 14px;
+}
+.badge {
+  font-size: 13px;
+  font-weight: 565;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+.badge svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.chartbox {
+  flex: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding: 5px 9px 0 0;
+  position: relative;
+  container-type: inline-size;
+}
+.chart {
+  margin-left: 52px;
+  position: relative;
+  min-height: clamp(158px, 13.8vw, 244px);
+  flex: 1;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.chart svg,
+.tracks input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.chart svg path[stroke^="url"] {
+  filter: drop-shadow(
+    0 2px 6px color-mix(in srgb, var(--accent) 38%, transparent)
+  );
+}
+.paths path {
+  opacity: 0.72;
+}
+.gridline,
+.axis,
+.cursor,
+.chartdot {
+  position: absolute;
+}
+.gridline {
+  border-top: 1px dashed var(--line);
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+.gridline span {
+  position: absolute;
+  white-space: nowrap;
+  right: calc(100% + 13px);
+  transform: translateY(-55%);
+}
+.gridline,
+.axis,
+.ticks {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 425;
+}
+.axis {
+  top: calc(100% + 11px);
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.chartdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, currentColor 15%, transparent),
+    0 0 20px currentColor;
+  pointer-events: none;
+  background: currentColor;
+  border: 2px solid var(--ice);
+}
+.chartdot + .chartdot {
+  width: 7px;
+  height: 7px;
+  border: none;
+  box-shadow: none;
+}
+.cursor {
+  top: 0;
+  height: 100%;
+  border-left: 1px solid var(--accent);
+  pointer-events: none;
+  z-index: 2;
+}
+.cursor > .glass {
+  --gloss: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--surface) 85%, transparent),
+    color-mix(in srgb, var(--glassBase) 80%, transparent)
+  );
+  position: absolute;
+  top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 13px 15px;
+  white-space: nowrap;
+  border-radius: 17px;
+}
+.cursor .glass div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.cursor i {
+  width: 6px;
+  height: 6px;
+  border-radius: 5px;
+}
+.cursor strong {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 13px;
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.legend button,
+.legend button:not(:disabled):hover {
+  background: none;
+  border: none;
+  min-height: 28px;
+  font-weight: 445;
+  padding: 2px;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.legend button[aria-pressed="false"] {
+  opacity: 0.53;
+  text-decoration: line-through;
+}
+.legend button:disabled {
+  opacity: 1;
+}
+.legend i {
+  width: 20px;
+  border-top-width: 2.5px;
+}
+@container (max-width:480px) {
+  .chart {
+    margin-left: 41px;
+    min-height: 155px;
+  }
+  .cursor > .glass {
+    font-size: 11px;
+    white-space: normal;
+    width: 126px;
+    padding: 9px;
+  }
+  .cursor .glass div {
+    flex-wrap: wrap;
+  }
+  .cursor strong {
+    margin: 0;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .axis,
+  .gridline {
+    font-size: 10px;
+  }
+  .legend {
+    gap: 12px;
+  }
+  .legend button {
+    font-size: 11.5px;
+  }
+  .legend i {
+    width: 13px;
+  }
+  .gridline span {
+    right: calc(100% + 7px);
+  }
+}
+.assumptions,
+.assumptions:hover:not(:disabled) {
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 520;
+  display: grid;
+  text-align: left;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px;
+  background: transparent;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  padding: 16px 0 0;
+}
+.assumptions span {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.assumptions span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 16%;
+}
+.assumptions small {
+  font-weight: 435;
+}
+.assumptions i.glass {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+}
+.assumptions:hover i {
+  transform: rotate(-8deg) scale(1.05);
+}
+.quick {
+  justify-content: space-between;
+}
+.projection .chartbox {
+  gap: 33px;
+}
+.quick .icon {
+  margin: -4px 0;
+}
+.quick .tabs {
+  --gloss: linear-gradient(var(--inset), var(--inset));
+  border-color: var(--line);
+}
+.quick .tabs button {
+  font-size: 13px;
+  min-height: 36px;
+}
+.quick .fields {
+  margin-top: 2px;
+  row-gap: 20px;
+}
+.quickResult {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+}
+.quickResult > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.quickResult strong {
+  font-size: clamp(24px, 2vw, 32px);
+  letter-spacing: -0.043em;
+  animation: numberIn 0.22s;
+  overflow-wrap: anywhere;
+}
+.quickResult .negative {
+  grid-column: 1/-1;
+}
+.quickFoot {
+  gap: 6px;
+}
+.quickFoot small {
+  font-size: 12px;
+}
+.quickFoot .arrow {
+  background: var(--tint);
+  padding: 11px 16px;
+  border-radius: 30px;
+}
+.quickFoot .arrow:hover {
+  background: var(--accent);
+  color: var(--onAccent);
+}
+@media (max-width: 1240px) {
+  .summary .tabs {
+    min-width: 164px;
+  }
+  .summary .row {
+    gap: 7px;
+  }
+  .assumptions span + span {
+    padding-left: 10%;
+  }
+  .quick .tabs button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1.4fr) minmax(346px, 1fr);
+  }
+  .summary {
+    align-items: start;
+    flex-direction: column;
+  }
+  .summary .tabs {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  .quick .tabs button {
+    padding: 5px;
+    font-size: 11.8px;
+  }
+  .assumptions small {
+    font-size: 12px;
+  }
+  .assumptions {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .quickFoot .arrow {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .projectHead .arrow {
+    font-size: 13px;
+  }
+}
+@media (max-width: 900px) {
+  .dashboard {
+    grid-template-columns: 100%;
+  }
+  .summary {
+    flex-direction: row;
+    align-items: center;
+  }
+  .summary .tabs {
+    width: auto;
+  }
+  .quick .fields {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .quick .tabs {
+    max-width: 450px;
+  }
+  .quickResult {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick .tabs button {
+    font-size: 13px;
+  }
+  .intro .search {
+    width: 305px;
+  }
+  .dashboard .panel {
+    gap: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .intro {
+    flex-direction: column;
+    align-items: start;
+    gap: 17px;
+    padding: 0;
+  }
+  .intro .search {
+    width: 100%;
+  }
+  .quick .fields {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+  .today {
+    font-size: 13px;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  .intro h1 {
+    font-size: 36px;
+  }
+  .big {
+    font-size: 37px;
+  }
+  .quick .tabs {
+    max-width: none;
+  }
+  .assumptions {
+    padding-top: 16px;
+  }
+  .projectHead h2 {
+    gap: 7px;
+  }
+  .projectHead {
+    min-height: 26px;
+  }
+  .projectHead .arrow {
+    font-size: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .summary .tabs {
+    width: 100%;
+  }
+  .summary {
+    gap: 10px;
+  }
+  .assumptions {
+    grid-template-columns: 1fr 1fr 1fr auto;
+    font-size: 15px;
+  }
+  .assumptions small {
+    font-size: 11px;
+  }
+  .assumptions i.glass {
+    width: 33px;
+    height: 33px;
+  }
+  .assumptions span {
+    align-self: stretch;
+    grid-template-rows: 1fr auto;
+  }
+  .quick .tabs button {
+    font-size: 12px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .dashboard .panel {
+    gap: 14px;
+  }
+  .today {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .projectHead h2 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 399px) {
+  .big {
+    font-size: 32px;
+  }
+  .projectHead h2 > svg {
+    display: none;
+  }
+  .assumptions i.glass {
+    display: none;
+  }
+  .assumptions {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .projectHead h2 {
+    font-size: 17px;
+  }
+  .quick .tabs button {
+    font-size: 11px;
+  }
+  .today {
+    font-size: 12px;
+  }
+  .projectHead .arrow {
+    font-size: 11.5px;
+  }
+  .quickFoot small {
+    font-size: 11px;
+  }
+  .projection .arrow svg {
+    width: 14px;
+  }
+}

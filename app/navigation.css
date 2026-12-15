@@ -1,0 +1,438 @@
+.atmos {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  height: clamp(660px, 56vw, 910px);
+  opacity: var(--lightAmount);
+  background:
+    radial-gradient(
+      ellipse 48% 40% at 62% 27%,
+      color-mix(in srgb, var(--sky) 33%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 47% 63% at 93% 20%,
+      color-mix(in srgb, var(--deep) 54%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 55% 63% at 4% 42%,
+      color-mix(in srgb, var(--sky) 22%, transparent),
+      transparent
+    );
+}
+.atmos svg {
+  height: clamp(590px, 47vw, 755px);
+}
+:root[data-mode="light"] .atmos {
+  opacity: calc(var(--lightAmount) * 0.69);
+}
+main,
+footer,
+.top {
+  width: min(calc(100% - var(--edge) * 2), var(--content));
+  margin-inline: auto;
+}
+.shell {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  pointer-events: none;
+  padding-top: max(20px, env(safe-area-inset-top));
+  height: 79px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  align-items: center;
+  height: 56px;
+}
+.top > * {
+  pointer-events: auto;
+}
+.wordmark,
+.utilities,
+.dock,
+.dock a,
+.navList a,
+.matches button,
+footer,
+footer span,
+.paletteInput {
+  display: flex;
+  align-items: center;
+}
+.wordmark {
+  color: var(--text);
+  gap: 9px;
+  transition: opacity 0.2s;
+}
+.wordmark strong {
+  font-size: 23px;
+  font-weight: 670;
+  letter-spacing: 0.14em;
+}
+.mark {
+  overflow: visible;
+}
+.dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  border-radius: 40px;
+  gap: 1px;
+  white-space: nowrap;
+  transition: transform 0.34s;
+}
+.dock a,
+.navList a {
+  color: var(--soft);
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 495;
+  letter-spacing: -0.015em;
+  padding: 0 16px;
+  height: 43px;
+  border-radius: 30px;
+}
+.dock a svg,
+.navList svg,
+.bottom svg {
+  width: 18px;
+  height: 18px;
+}
+.dock .icon {
+  color: var(--soft);
+  margin: 0 3px;
+}
+.dock a:hover,
+.navList a:hover {
+  background: var(--wash);
+}
+:is(.dock, .bottom, .navList) a[aria-current],
+.matches .active {
+  color: var(--ice);
+  background:
+    linear-gradient(155deg, var(--glassSheen), transparent), var(--tint);
+  box-shadow:
+    inset 0 1px 1px var(--reflection),
+    inset 0 0 0 1px var(--highlight),
+    0 3px 8px #01051117;
+}
+.utilities {
+  gap: 10px;
+}
+.utilities .glass {
+  height: 43px;
+  min-width: 43px;
+  border-radius: 50px;
+  color: var(--text);
+}
+.currency,
+.zone {
+  position: relative;
+  font-weight: 520;
+  gap: 4px;
+}
+.currency {
+  padding: 0 12px 0 15px;
+  font-size: 13px;
+}
+.currency svg {
+  width: 14px;
+}
+:is(.currency, .zone) select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  min-height: 0;
+}
+.zone {
+  border-radius: 15px;
+}
+.overview:not(.scrolled) .spy,
+.moon,
+[data-mode="light"] .sun,
+.bottom,
+.utilities .mobileMenu,
+.condensed .dock span {
+  display: none;
+}
+[data-mode="light"] .moon {
+  display: block;
+}
+.scrolled .wordmark {
+  opacity: 0;
+  pointer-events: none;
+}
+.scrolled .wordmark:focus {
+  opacity: 1;
+}
+.scrolled .dock {
+  transform: translate(-50%, -6px);
+}
+.scrolled .glass:is(.dock, .spy, .currency, .utilities .icon),
+.bottom {
+  --gloss: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--glassBase) 82%, transparent),
+    color-mix(in srgb, var(--surface) 62%, transparent)
+  );
+}
+.search {
+  width: clamp(310px, 28vw, 410px);
+  padding: 10px 14px 10px 20px;
+  min-height: 52px;
+  gap: 11px;
+  justify-content: flex-start;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 435;
+  --gloss: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--glassBase) 45%, transparent),
+    var(--glassSheen)
+  );
+}
+.search svg {
+  width: 19px;
+  height: 19px;
+}
+.search kbd {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 12px var(--font-geist-sans);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+.search kbd svg {
+  width: 12px;
+  height: 12px;
+}
+.navList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.navList a {
+  min-height: 44px;
+  padding: 6px 12px;
+  height: auto;
+}
+.matches {
+  overflow: auto;
+  max-height: 49dvh;
+  scrollbar-width: thin;
+}
+.matches button {
+  background: none;
+  border-color: transparent;
+  width: 100%;
+  justify-content: start;
+  border-radius: 14px;
+  height: 46px;
+  gap: 10px;
+  text-align: left;
+}
+.matches small {
+  margin-left: auto;
+}
+.matches button.active {
+  background-color: var(--tint);
+}
+.matches svg,
+.paletteInput svg {
+  color: var(--accent);
+}
+.paletteInput {
+  border-radius: 16px;
+  padding: 0 14px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+}
+.paletteInput input {
+  font-size: 17px;
+  outline: none;
+  background: none;
+  border: none;
+}
+main {
+  min-height: 80dvh;
+  padding: 29px 0 72px;
+}
+footer {
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 28px 0 40px;
+}
+footer span {
+  margin-right: auto;
+  gap: 10px;
+}
+footer .mark {
+  width: 25px;
+  height: 25px;
+}
+@media (max-width: 1280px) {
+  :root {
+    --edge: 4vw;
+  }
+  .dock a {
+    padding: 0 12px;
+  }
+  .utilities {
+    gap: 7px;
+  }
+  .dock a svg {
+    display: none;
+  }
+}
+@media (max-width: 1110px) {
+  .dock a {
+    padding: 0 13px;
+  }
+  .dock a svg {
+    display: block;
+  }
+  .dock a span,
+  .compactNav {
+    display: none;
+  }
+  .wordmark strong {
+    font-size: 20px;
+  }
+  .mark {
+    width: 35px;
+  }
+}
+@media (max-width: 850px) {
+  .currency {
+    display: none;
+  }
+  .dock a {
+    padding: 0 12px;
+  }
+  .utilities .glass {
+    height: 40px;
+    min-width: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .shell {
+    padding-top: max(12px, env(safe-area-inset-top));
+    height: 64px;
+  }
+  .top {
+    height: 46px;
+  }
+  .dock {
+    display: none;
+  }
+  .utilities .mobileMenu {
+    display: grid;
+  }
+  .utilities .glass {
+    height: 41px;
+    min-width: 41px;
+    min-height: 41px;
+  }
+  .wordmark {
+    gap: 5px;
+  }
+  .wordmark strong {
+    font-size: 18px;
+  }
+  .mark {
+    width: 32px;
+  }
+  .bottom {
+    position: fixed;
+    display: flex;
+    z-index: 12;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 38px;
+    width: min(calc(100% - 22px), 460px);
+    padding: 5px;
+    justify-content: space-around;
+  }
+  .bottom a {
+    border-radius: 32px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    color: var(--soft);
+    gap: 4px;
+    font-weight: 530;
+    height: 54px;
+  }
+  .bottom svg {
+    width: 20px;
+    height: 20px;
+  }
+  .atmos svg {
+    width: 165%;
+    margin-left: -55%;
+    height: 540px;
+  }
+  main {
+    padding: 24px 0 45px;
+  }
+  .search {
+    min-height: 46px;
+    width: 100%;
+    font-size: 14px;
+    padding: 9px 15px;
+  }
+  footer {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+    gap: 13px;
+  }
+  footer span {
+    width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .navList a {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .utilities {
+    gap: 5px;
+  }
+  .bottom a {
+    font-size: 10px;
+  }
+  .search kbd {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .utilities .glass {
+    height: 37px;
+    min-width: 37px;
+    min-height: 37px;
+  }
+  .mark {
+    width: 27px;
+  }
+  .wordmark strong {
+    font-size: 16px;
+  }
+}
