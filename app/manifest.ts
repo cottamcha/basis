@@ -7,6 +7,13 @@ export default function manifest() {
     display: "standalone" as const,
     background_color: "#070c15",
     theme_color: "#152135",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+    icons: [
+      ...[192, 512].map((n) => ({
+        src: "/icon-" + n + ".png",
+        sizes: n + "x" + n,
+        type: "image/png",
+      })),
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+    ],
   };
 }

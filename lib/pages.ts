@@ -1,3 +1,4 @@
+import { guides } from "./learn";
 import { brand, categories, sims, simPath } from "./config";
 import { tools } from "./tools";
 export const info: Record<string, [string, string]> = {
@@ -12,7 +13,7 @@ export const info: Record<string, [string, string]> = {
   ],
   "/privacy": [
     "Privacy information",
-    "Preferences, favourites and recent tools use local storage. Your journal, scenarios and workspaces use IndexedDB. They stay in this browser unless you export or explicitly share data. The hosting provider may receive ordinary request metadata such as your IP address. Avoid using a shared browser profile for sensitive information.",
+    "Preferences, Overview notes, favourites, recent tools and the last five selected searches use local storage. Clear searches in the command palette. Offline storage may keep public calculator pages and static application assets. Your portfolio, profiles, history, journal, scenarios and workspaces use IndexedDB. They stay in this browser unless you export or explicitly share data. The hosting provider may receive ordinary request metadata such as your IP address. Avoid using a shared browser profile for sensitive information.",
   ],
   "/cookies": [
     "Cookies and storage",
@@ -32,6 +33,10 @@ export const info: Record<string, [string, string]> = {
   ],
 };
 export const privatePaths = [
+  "/profiles",
+  "/library",
+  "/portfolio",
+  "/insights",
   "/journal",
   "/workspace",
   "/settings",
@@ -51,17 +56,45 @@ const details = [
   "Solve percentage changes and saving targets for everyday decisions.",
 ];
 export const pages: Record<string, [string, string]> = {
+  "/profiles": [
+    "Financial profiles",
+    "Set account defaults locally. Choose which inputs to apply on each calculator.",
+  ],
+  "/library": [
+    "Calculation library",
+    "Review, restore or compare your private calculations.",
+  ],
+  "/portfolio": [
+    "Portfolio",
+    "Manual prices and transactions · Each currency is tracked separately.",
+  ],
+  "/insights": [
+    "BASIS Insights",
+    "Observations from your own records, calculated on this device.",
+  ],
+  "/widgets": [
+    "Embeddable calculators",
+    "Configure a standalone BASIS calculator and copy a responsive iframe for your website.",
+  ],
+  "/learn": [
+    "Learn",
+    "Eight practical guides with worked examples and calculators to try.",
+  ],
   "/tools": [
     "All tools",
     "Find a calculator by name, financial term or category.",
   ],
+  "/simulators/compare": [
+    "Compare strategies",
+    "Run two hypothetical strategies on identical random draws and compare their distributions.",
+  ],
   "/simulators": [
-    "Simulators",
+    "Strategy Lab",
     "Explore investment assumptions, trading uncertainty and losing streaks.",
   ],
   "/markets/sessions": [
     "Market sessions",
-    "Compare conventional forex windows across Sydney, Tokyo, London and New York.",
+    "Compare four conventional forex sessions and three additional business windows across seven financial centres.",
   ],
   "/workspace": [
     "My Workspace",
@@ -84,3 +117,6 @@ sims.forEach(
   (name, i) => (pages[simPath(i)] = [name + " simulator", simDescriptions[i]]),
 );
 tools.forEach((t) => (pages[t.href] = [t.seo.title, t.seo.description]));
+
+for (const [slug, title, , description] of guides)
+  pages["/learn/" + slug] = [title, description];

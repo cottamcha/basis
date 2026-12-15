@@ -512,6 +512,7 @@ export default function Workspace() {
           <input
             type="search"
             aria-label="Find widgets"
+            data-initial-focus
             placeholder="Find widgets…"
             value={q}
             onChange={(e) => query(e.target.value)}

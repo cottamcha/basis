@@ -59,20 +59,40 @@ function Preview({ index }: { index: number }) {
     </svg>
   );
 }
+import { byId } from "@/lib/tools";
 export function SimulationIndex() {
   return (
-    <div className="simIndex">
-      {sims.map((name, i) => (
-        <Link key={name} className="panel" href={simPath(i)}>
-          <Preview index={i} />
-          <div>
-            <h2>
-              {name} <ArrowUpRight />
-            </h2>
-            <p>{simDescriptions[i]}</p>
-          </div>
-        </Link>
-      ))}
+    <div className="stack">
+      <Link className="panel" href="/simulators/compare">
+        <h2>
+          Compare strategies <ArrowUpRight />
+        </h2>
+        <p>
+          Two strategies, one seed. Compare returns, drawdowns and the impact of
+          fees.
+        </p>
+      </Link>
+      <div className="simIndex">
+        {sims.map((name, i) => (
+          <Link key={name} className="panel" href={simPath(i)}>
+            <Preview index={i} />
+            <div>
+              <h2>
+                {name} <ArrowUpRight />
+              </h2>
+              <p>{simDescriptions[i]}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <div className="row wrap">
+        {["drawdown", "prop", "fees", "ruin"].map(byId).map((t) => (
+          <Link key={t.id} href={t.href} className="button">
+            <t.icon />
+            {t.name}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

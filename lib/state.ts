@@ -5,8 +5,7 @@ import {
   base,
   empty,
   prefsSchema,
-  loadData,
-  saveData,
+  localRepository,
   zones,
   type Prefs,
   type Data,
@@ -15,6 +14,12 @@ import { brand } from "./config";
 import type { Values } from "./math";
 import { defaults, type Field } from "./tools";
 type EventName =
+  | "scenario_saved"
+  | "profile_created"
+  | "pwa_installed"
+  | "calculator_shared"
+  | "embed_copied"
+  | "search_selected"
   | "tool_opened"
   | "calculation_completed"
   | "tool_favourited"
@@ -26,15 +31,25 @@ type EventName =
 type State = {
   prefs: Prefs;
   data: Data;
+  recorded: Data;
+  saving: boolean;
   ready: boolean;
   error: string;
   notice: string;
   events: string[];
-  transfer?: { id: string; values: Values; currency: string; quote?: string };
+  transfer?: {
+    id: string;
+    values: Values;
+    currency: string;
+    quote?: string;
+    profile?: string;
+  };
 };
 export const useStore = create<State>(() => ({
   prefs: base,
   data: empty,
+  recorded: empty,
+  saving: false,
   ready: false,
   error: "",
   notice: "",
@@ -76,13 +91,15 @@ export function notify(notice: string) {
   clearTimeout(timer);
   timer = setTimeout(() => set({ notice: "" }), 3600);
 }
-const failure = () =>
+const failure = (cause?: unknown) =>
   set({
     error:
-      "Browser storage unavailable. Changes may be temporary. Export a backup before leaving.",
+      cause instanceof Error && cause.message.startsWith("Another tab")
+        ? cause.message
+        : "Browser storage unavailable. Changes may be temporary. Export a backup before leaving.",
   });
 let blocked = false,
-  queue = Promise.resolve();
+  queue: Promise<boolean> = Promise.resolve(true);
 let initializing: Promise<void> | undefined;
 export function init() {
   return (initializing ??= hydrate());
@@ -101,7 +118,8 @@ async function hydrate() {
   }
   applyAppearance(get().prefs, tones);
   try {
-    set({ data: await loadData() });
+    const data = await localRepository.load();
+    set({ data, recorded: data });
   } catch {
     blocked = true;
     failure();
@@ -119,12 +137,36 @@ export function prefer(update: Partial<Prefs>) {
     failure();
   }
 }
+function pendingClose(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = true;
+}
 export function update(patch: Partial<Data>, restore = false) {
   const data = { ...get().data, ...patch };
-  set({ data });
   if (restore) blocked = false;
-  if (!blocked) queue = queue.then(() => saveData(data)).catch(failure);
-  return queue;
+  if (blocked) {
+    set({ data, recorded: data });
+    return Promise.resolve(false);
+  }
+  // Text fields use optimistic state. Saved-item views advance only when the
+  // transaction finishes. Keep the unload guard for the entire write queue.
+  set({ data, saving: true });
+  window.addEventListener("beforeunload", pendingClose);
+  const task = queue
+    .then(() => localRepository.save(data, restore))
+    .then(() => true)
+    .catch((reason) => {
+      failure(reason);
+      return false;
+    });
+  queue = task;
+  return task.then((ok) => {
+    if (queue === task) {
+      window.removeEventListener("beforeunload", pendingClose);
+      set({ saving: false, recorded: data });
+    }
+    return ok;
+  });
 }
 export function inputs(fs: Field[], prefs: Prefs) {
   const v = defaults(fs);
@@ -150,6 +192,7 @@ export async function copy(s: string) {
   try {
     await navigator.clipboard.writeText(s);
     notify("Copied to clipboard");
+    return true;
   } catch {
     window.prompt("Copy this text", s);
   }
@@ -159,6 +202,7 @@ export function transfer(
   values: Values,
   currency: string,
   quote?: string,
+  profile?: string,
 ) {
-  set({ transfer: { id, values, currency, quote } });
+  set({ transfer: { id, values, currency, quote, profile } });
 }

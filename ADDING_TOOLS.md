@@ -7,3 +7,9 @@
 5. Add an optional chart or a transfer in `components/Calculator.tsx`. Explicitly review any new shareable field. Never add amounts, personal identifiers, notes or journal data to the URL. Common widgets are generated from the same inputs.
 6. Extend the known-answer table and boundary cases in `tests/finance.test.ts`. Review invalid, zero and negative values, high precision, costs and supported increments. Add a Playwright flow for new cross-tool behaviour.
 7. Run lint, typecheck, unit tests, production build and browser tests. Inspect the new page on a narrow phone, test the keyboard and confirm the canonical URL. Preserve old IDs used by backups or provide a migration.
+
+## V1.5 compatibility
+
+Keep validated models in lib/models.ts or an equally focused module. Add independent fixtures to tests/platform.test.ts. Review fields for compatible profile inheritance in Calculator.tsx, choose a useful sensitivity axis in Explore.tsx and check that varying result rows are compared by label. Update the registry count alongside the coverage assertion. Test at 320px and on desktop.
+
+Add only safe, standalone tools to lib/embed.ts. Exercise parameter validation, framing headers and the absence of profile storage reads. Test history, masked graphic exports, opt-in links and offline fallback. Document trade-offs and reference examples in FINANCIAL_METHODOLOGY.md.

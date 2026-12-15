@@ -11,20 +11,21 @@ Use a Node-capable server or container under a plan that allows commercial, ad-s
 5. Run `pnpm e2e` against a clean local production instance. Test backups in an isolated profile. Check deployment headers and prevent the host from injecting tracking scripts or recording sensitive request content. Add deployment-specific CSP restrictions and HSTS after validating the chosen host, assets and worker.
 6. Retain the previous build and lockfile for rollback. Test storage migrations with copies of anonymised fixtures before releasing schema changes. An older client may be unable to read newer records.
 
+## Application updates and embeds
+
+Use HTTPS for service worker installation. Each build uses NEXT_PUBLIC_RELEASE or a generated build-time stamp. Choose a unique value per build when overriding it. Serve /sw.js without caching. Only parameter-free public calculator documents, public static assets and the offline fallback are eligible for caching. Private records remain client-side. Check update prompts with two successive releases. Verify a visited calculator offline, test the fallback and confirm private pages are absent from Cache Storage. Test native install and uninstallation on target devices. Back up first.
+
+The /embed/[id] routes allow external framing and send noindex headers. Verify the proxy preserves those exceptions and keeps the main application protected by DENY and frame-ancestors. Check an actual cross-origin embed before distributing code. Profiles, portfolio, library and insights also use private metadata and stay out of the sitemap.
+
 ## Advertising setup
 
-All placements are off by default. The only mounted AdSlot is after the calculator and its results. Disabled or incomplete configuration renders nothing. Workspace and journal have no ad component.
-
-- Obtain approval for the site and placements. Select a certified consent management platform suitable for the target regions. Implement and verify the vendor’s consent and withdrawal callbacks in the deployment. NEXT_PUBLIC_ADSENSE_CLIENT is a public publisher identifier. Keep NEXT_PUBLIC_ADS_ENABLED false until the entire flow has been tested.
-- NEXT_PUBLIC_AD_FRAME accepts the HTTPS URL of an owner-supplied, isolated, provider-approved placement page without query parameters. The adapter passes only placement and client. The reserved frame is 250 pixels high. Confirm provider compatibility with sandboxing. A Google AdSense tag, slot IDs and CMP vendor scripts are intentionally absent. Do not assume a custom frame is an approved implementation for any particular network. If a provider requires another integration, replace the frame renderer only after checking the provider’s current requirements.
-- Once configured, set NEXT_PUBLIC_ADS_ENABLED to true and rebuild. From the CMP callback, signal permission with `window.dispatchEvent(new CustomEvent("basis:ads-consent", { detail: true }))`. Re-emit a valid decision after a placement mounts. Send false on withdrawal. A missing signal keeps the slot closed. No automatic refresh, simulated impressions or ads within inputs.
-- Check no provider network requests occur before consent, after revocation or on private pages. Check mobile spacing, empty fills and real layout shift. The adapter has not been tested against a live network.
+Follow [MONETISATION.md](MONETISATION.md) for publisher review, consent integration, the independent HTTPS adapter, placements and release checks.
 
 ## Optional owner analytics
 
 Development diagnostics report up to 100 in-memory events from the current tab. These counts cannot measure global use. Production exports no telemetry by default.
 
-To attach an owner-controlled endpoint, set NEXT_PUBLIC_ANALYTICS_ENDPOINT to an HTTPS URL accepting a plain text POST and allowing the app origin. Review the eight names in `lib/state.ts`. Emit `basis:analytics-consent` in the same manner as ad consent, independently and only after analytics permission. Revoke with false. The adapter sends the event name alone and omits credentials and referrer. The endpoint can still observe network metadata. Avoid IP retention, validate the allowlist server-side and report aggregate counts. Disable unrelated page tracking, form capture and replay. No third-party account is connected.
+To attach an owner-controlled endpoint, set NEXT_PUBLIC_ANALYTICS_ENDPOINT to an HTTPS URL accepting a plain text POST and allowing the app origin. Review the allowlisted names in `lib/state.ts`. Emit `basis:analytics-consent` in the same manner as ad consent, independently and only after analytics permission. Revoke with false. The adapter sends the event name alone and omits credentials and referrer. The endpoint can still observe network metadata. Avoid IP retention, validate the allowlist server-side and report aggregate counts. Disable unrelated page tracking, form capture and replay. No third-party account is connected.
 
 ## Owner review before launch
 

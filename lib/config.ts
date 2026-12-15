@@ -3,7 +3,7 @@ export const brand = {
   tagline: "Tools for traders.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   contact: process.env.NEXT_PUBLIC_CONTACT || "",
-  version: "1.0.0",
+  version: "1.5.0",
 };
 export const currencies = [
   "USD",

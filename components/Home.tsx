@@ -253,23 +253,39 @@ function Quick() {
     </section>
   );
 }
+import { AdSlot } from "./AdSlot";
+import { Configure, OverviewSection } from "./Overview";
 export default function Home() {
+  const { overview, displayName } = useStore((s) => s.prefs);
   const c = useStore((s) => s.prefs.currency),
     ready = useStore((s) => s.ready);
   return (
     <div className="home">
       <div className="intro">
         <div>
-          <h1>Overview</h1>
+          <h1>{displayName ? "Welcome, " + displayName : "Overview"}</h1>
           <Today />
         </div>
-        <SearchTrigger wide />
+        <div className="row overviewSearch">
+          <SearchTrigger wide />
+          <Configure />
+        </div>
       </div>
-      <div className="dashboard" inert={!ready}>
-        <Projection key={c} />
-        <Quick key={"quick" + c} />
-      </div>
-      <Sessions />
+      {overview.map((k, i) => {
+        if (k === "Growth" && overview[i + 1] === "Quick calculator")
+          return (
+            <div key={k} className="dashboard" inert={!ready}>
+              <Projection key={c} />
+              <Quick key={"quick" + c} />
+            </div>
+          );
+        if (k === "Quick calculator" && overview[i - 1] === "Growth")
+          return null;
+        if (k === "Growth") return <Projection key={k + c} />;
+        if (k === "Quick calculator") return <Quick key={k + c} />;
+        if (k === "Sessions") return <Sessions key={k} />;
+        return <OverviewSection name={k} key={k} />;
+      })}
       <Directory home />
       <article className="editorial">
         <h2>From a risk budget to a trade plan</h2>
@@ -288,6 +304,7 @@ export default function Home() {
           </p>
         </div>
       </article>
+      <AdSlot placement="home" />
     </div>
   );
 }

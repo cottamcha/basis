@@ -78,7 +78,10 @@ export function Instrument({
   if (!["size", "rr"].includes(id)) return null;
   const risk = Math.abs(v.entry - v.stop),
     reward = Math.abs(v.target - v.entry),
-    percent = id === "size" ? 100 : (100 * risk) / (reward + risk);
+    percent =
+      id === "size"
+        ? (100 * risk) / Math.max(risk, v.entry * 0.2)
+        : (100 * risk) / (reward + risk);
   const tick = Math.min(
     0.01,
     10 ** Math.floor(Math.log10(v.entry) - 3),
@@ -89,10 +92,22 @@ export function Instrument({
     <section className="distance">
       <div className="between">
         <small>{v.side === 1 ? "Long" : "Short"} · Price distance</small>
-        <strong>{fmt(risk)} to stop</strong>
+        <strong>
+          {fmt(risk)} to stop · {fmt((100 * risk) / v.entry, "%")}
+        </strong>
       </div>
-      <div className={"priceBand " + (v.side === -1 ? "reverse" : "")}>
-        <div className="loss" style={{ width: percent + "%" }} />
+      <div
+        className={
+          "priceBand " +
+          (id === "size" ? "sizeBand " : "") +
+          (v.side === -1 ? "reverse" : "")
+        }
+      >
+        <div
+          className="loss"
+          style={{ width: percent + "%" }}
+          title={fmt(risk) + " from entry to stop"}
+        />
         {id === "rr" && <div className="gain" />}
       </div>
       <div className={"levels " + (v.side === -1 ? "reverse" : "")}>

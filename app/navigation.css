@@ -295,7 +295,7 @@ footer .mark {
   .utilities {
     gap: 7px;
   }
-  .dock a svg {
+  .app:not(.condensed) .dock a svg {
     display: none;
   }
 }
@@ -303,7 +303,7 @@ footer .mark {
   .dock a {
     padding: 0 13px;
   }
-  .dock a svg {
+  .app:not(.condensed) .dock a svg {
     display: block;
   }
   .dock a span,

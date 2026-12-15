@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { fmt } from "@/lib/config";
@@ -9,7 +10,8 @@ import {
   summary,
   net,
 } from "@/lib/data";
-import { csv, parseCsv } from "@/lib/csv";
+import { Performance, ImportTrades } from "./Review";
+import { csv } from "@/lib/csv";
 import { download, useStore, update, notify } from "@/lib/state";
 import { Currency, Select, Modal, Upload } from "./ui";
 import Chart from "./Chart";
@@ -51,6 +53,7 @@ function TradeEditor({
 }) {
   const [v, set] = useState(trade),
     [error, fail] = useState("");
+  const [reading, wait] = useState(false);
   const patch = (p: Partial<Trade>) => set({ ...v, ...p });
   return (
     <Modal title="Trade record" close={close}>
@@ -69,7 +72,7 @@ function TradeEditor({
             );
         }}
       >
-        <div className="fields">
+        <div className="fields tradeFields">
           <label>
             Instrument
             <input
@@ -88,16 +91,36 @@ function TradeEditor({
               onChange={(s) => patch({ side: s === "Long" ? 1 : -1 })}
             />
           </label>
-          <label>
+          <label className="tradeStatus">
             Status
             <Select
               items={["Open", "Closed"]}
               label="Status"
               value={v.exit === null ? "Open" : "Closed"}
-              onChange={(s) => patch({ exit: s === "Closed" ? v.entry : null })}
+              onChange={(s) =>
+                patch(
+                  s === "Closed"
+                    ? { exit: v.entry, opened: v.date, date: localNow() }
+                    : {
+                        exit: null,
+                        date: v.opened ?? v.date,
+                        opened: undefined,
+                      },
+                )
+              }
             />
           </label>
-          <label>
+          {v.exit !== null && (
+            <label className="tradeDate">
+              Opened · optional
+              <input
+                type="datetime-local"
+                value={v.opened ?? ""}
+                onChange={(e) => patch({ opened: e.target.value || undefined })}
+              />
+            </label>
+          )}
+          <label className="tradeDate">
             {v.exit === null ? "Opened" : "Closed"} · local time
             <input
               required
@@ -185,12 +208,71 @@ function TradeEditor({
             onChange={(e) => patch({ notes: e.target.value })}
           />
         </label>
+        <label>
+          Trading rules
+          <Select
+            label="Rule adherence"
+            items={["Unassessed", "Followed", "Breach"]}
+            value={v.discipline || "Unassessed"}
+            onChange={(discipline) => patch({ discipline })}
+          />
+        </label>
+        <label>
+          Private screenshot · PNG, JPEG or WebP up to 350 KB
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={reading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (
+                file.size > 350000 ||
+                !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+              )
+                return fail("Select a PNG, JPEG or WebP up to 350 KB.");
+              const reader = new FileReader();
+              wait(true);
+              reader.onloadend = () => {
+                wait(false);
+                if (typeof reader.result === "string") {
+                  const screenshot = reader.result;
+                  set((prev) => ({ ...prev, screenshot }));
+                  fail("");
+                } else fail("Unable to read file.");
+              };
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+        {v.screenshot && (
+          <button
+            type="button"
+            onClick={() => patch({ screenshot: undefined })}
+          >
+            Remove screenshot
+          </button>
+        )}
+        <small>
+          JSON backups include images. CSV exports omit them. Keep backups
+          private.
+        </small>
+        <label>
+          Review
+          <textarea
+            maxLength={10000}
+            value={v.review ?? ""}
+            onChange={(e) => patch({ review: e.target.value })}
+          />
+        </label>
         {error && (
           <p className="negative" role="alert">
             {error}
           </p>
         )}
-        <button className="primary">Save trade</button>
+        <button className="primary" disabled={reading}>
+          Save trade
+        </button>
       </form>
     </Modal>
   );
@@ -199,6 +281,7 @@ function Analytics({ items, c }: { items: Trade[]; c: string }) {
   const locale = useStore((s) => s.prefs.locale),
     money = (n: number | null) => (n === null ? "—" : fmt(n, "$", c, locale));
   const a = summary(items),
+    [startEquity, equity] = useState(""),
     [month, set] = useState(localNow().slice(0, 7));
   if (!a.closed.length)
     return (
@@ -264,6 +347,25 @@ function Analytics({ items, c }: { items: Trade[]; c: string }) {
             x="Trade"
             labels={["Net result"]}
           />
+          <label>
+            Opening equity · optional
+            <input
+              type="number"
+              min={0}
+              value={startEquity}
+              onChange={(e) => equity(e.target.value)}
+            />
+          </label>
+          {startEquity &&
+            +startEquity >= 0 &&
+            Number.isFinite(+startEquity) && (
+              <Chart
+                lines={[a.curve.map((n) => n + Number(startEquity))]}
+                currency={c}
+                x="Trade"
+                labels={["Realised equity"]}
+              />
+            )}
           <h3>By strategy</h3>
           {Array.from(byTag, ([k, v]) => (
             <div key={k} className="between">
@@ -313,13 +415,14 @@ function Analytics({ items, c }: { items: Trade[]; c: string }) {
           <small>Daily net · {c} · Based on recorded close time</small>
         </div>
       </div>
+      <Performance trades={a.closed} c={c} />
     </div>
   );
 }
 export default function Journal() {
   const {
     prefs: p,
-    data: { trades },
+    data: { trades, rules },
     ready,
   } = useStore();
   const [c, choose] = useState(""),
@@ -327,6 +430,9 @@ export default function Journal() {
     [draft, edit] = useState<Trade>(),
     [search, query] = useState(""),
     [status, filter] = useState("All"),
+    [from, begin] = useState(""),
+    [to, end] = useState(""),
+    [inspect, show] = useState<Trade>(),
     [sort, order] = useState("Newest");
   useEffect(() => {
     if (!ready) return;
@@ -361,6 +467,8 @@ export default function Journal() {
     .filter(
       (t) =>
         t.currency === currency &&
+        (!from || t.date.slice(0, 10) >= from) &&
+        (!to || t.date.slice(0, 10) <= to) &&
         (status === "All" || (status === "Open") === (t.exit === null)) &&
         [t.instrument, t.notes, t.tags, t.mood, t.side === 1 ? "long" : "short"]
           .join(" ")
@@ -437,7 +545,7 @@ export default function Journal() {
           <button onClick={() => download(csv(trades), "trades.csv")}>
             Export CSV
           </button>
-          <Upload label="Import CSV" onFile={(s) => replace(parseCsv(s))} />
+          {ready && <ImportTrades trades={trades} select={choose} />}
         </div>
       </div>
       <div className="row wrap filters">
@@ -461,15 +569,44 @@ export default function Journal() {
           onChange={order}
         />
       </div>
-      <section className="panel tradeLog">
+      <details>
+        <summary>Dates and personal rules</summary>
+        <div className="fields">
+          <label>
+            From
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => begin(e.target.value)}
+            />
+          </label>
+          <label>
+            Through
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => end(e.target.value)}
+            />
+          </label>
+        </div>
+        <label>
+          My trading rules
+          <textarea
+            maxLength={10000}
+            value={rules}
+            onChange={(e) => update({ rules: e.target.value })}
+          />
+        </label>
+      </details>
+      <section id="records" className="panel tradeLog">
         <h2>
           Trades · {currency} ({items.length})
         </h2>
         {!items.length ? (
           <>
             <p>
-              No matching trades. Create a record or import a file in the
-              exported CSV format.
+              No matching trades. Create a record or import a file in the CSV
+              format with mapped columns.
             </p>
             {!trades.length && (
               <button onClick={demonstrate}>Add demonstration records</button>
@@ -497,7 +634,9 @@ export default function Journal() {
               <tbody>
                 {items.map((t) => (
                   <tr key={t.id}>
-                    <td>{t.instrument}</td>
+                    <td>
+                      <button onClick={() => show(t)}>{t.instrument}</button>
+                    </td>
                     <td>{t.date.replace("T", " ")}</td>
                     <td>{t.side === 1 ? "Long" : "Short"}</td>
                     <td>
@@ -539,17 +678,88 @@ export default function Journal() {
         )}
       </section>
       {ready && trades.length > 0 && <Analytics items={items} c={currency} />}
+      {inspect && (
+        <Modal title={inspect.instrument} close={() => show(undefined)}>
+          <strong className="heroValue">
+            {inspect.exit === null
+              ? "Open · unmarked"
+              : fmt(net(inspect), "$", inspect.currency)}
+          </strong>
+          <p>
+            {inspect.side === 1 ? "Long" : "Short"} · {inspect.qty} ×{" "}
+            {inspect.mult} · {inspect.entry} → {inspect.exit ?? "Open"}{" "}
+            {inspect.quote}
+          </p>
+          <p>
+            Opened{" "}
+            {inspect.opened ??
+              (inspect.exit === null ? inspect.date : "Unknown")}{" "}
+            · Closed {inspect.exit === null ? "—" : inspect.date}
+          </p>
+          <p>
+            Stop {inspect.stop ?? "—"} · Target {inspect.target ?? "—"} · Fees{" "}
+            {inspect.fees} {inspect.currency} · FX {inspect.fx}
+          </p>
+          <p>
+            {inspect.tags} · {inspect.mood} · {inspect.discipline}
+          </p>
+          <p>{inspect.notes}</p>
+          {inspect.screenshot && (
+            <Image
+              unoptimized
+              src={inspect.screenshot}
+              alt="Attached trade screenshot"
+              width={720}
+              height={480}
+              style={{ width: "100%", height: "auto" }}
+            />
+          )}
+          <h3>Review</h3>
+          <p>{inspect.review || "No review yet"}</p>
+          <button
+            onClick={() => {
+              edit(inspect);
+              show(undefined);
+            }}
+          >
+            Edit record
+          </button>
+          <button
+            onClick={() => {
+              edit({
+                ...inspect,
+                id: crypto.randomUUID(),
+                exit: null,
+                opened: undefined,
+                date: localNow(),
+                review: "",
+                discipline: "",
+                screenshot: undefined,
+              });
+              show(undefined);
+            }}
+          >
+            Repeat as new trade
+          </button>
+        </Modal>
+      )}
       {draft && (
         <TradeEditor
           trade={draft}
           close={() => edit(undefined)}
-          save={(t) => {
-            update({ trades: [...trades.filter((x) => x.id !== t.id), t] });
+          save={async (t) => {
+            const ok = await update({
+              trades: [...trades.filter((x) => x.id !== t.id), t],
+            });
             choose(t.currency);
+            begin("");
+            end("");
             query("");
             filter("All");
             edit(undefined);
-            notify("Trade saved");
+            notify(
+              ok ? "Trade saved" : "Only held in this tab. Export a backup.",
+            );
           }}
         />
       )}

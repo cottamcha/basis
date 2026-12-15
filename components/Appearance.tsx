@@ -7,7 +7,7 @@ import { Mark } from "./Brand";
 export function Appearance() {
   const p = useStore((s) => s.prefs);
   return (
-    <section className="panel appearance">
+    <section id="appearance" className="panel appearance">
       <div className="between wrap">
         <h2>
           <Palette />
@@ -167,6 +167,49 @@ export function Appearance() {
           </label>
         </div>
       </div>
+      <h3>Wallpaper</h3>
+      <div className="wallpapers">
+        {(
+          [
+            "Waves",
+            "Aurora",
+            "Mesh",
+            "Gradient",
+            "Contours",
+            "Space",
+            "Grid",
+            "Solid",
+          ] as const
+        ).map((name) => (
+          <button
+            aria-label={name + " wallpaper"}
+            key={name}
+            aria-pressed={name === p.wallpaper}
+            onClick={() => prefer({ wallpaper: name })}
+          >
+            <i data-wall={name} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <label>
+        Background blur · {p.blur}px
+        <input
+          type="range"
+          min={0}
+          max={30}
+          value={p.blur}
+          onChange={(e) => prefer({ blur: +e.target.value })}
+        />
+      </label>
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={p.moving}
+          onChange={() => prefer({ moving: !p.moving })}
+        />
+        Ambient motion
+      </label>
     </section>
   );
 }

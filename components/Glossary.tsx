@@ -2,7 +2,117 @@
 import { useState } from "react";
 import Link from "next/link";
 import { byId } from "@/lib/tools";
-const entries = [
+export const entries = [
+  [
+    "Amortisation",
+    "A payment schedule that reduces principal as interest accrues on the outstanding balance.",
+    "loan",
+  ],
+  [
+    "Avalanche",
+    "A repayment order directing extra cash to the highest interest rate first.",
+    "debt",
+  ],
+  [
+    "Basis point",
+    "One hundredth of one percentage point. Ten basis points equal 0.10%.",
+    "fees",
+  ],
+  [
+    "Call option",
+    "A right to buy the underlying at a strike under the contract terms.",
+    "options",
+  ],
+  [
+    "CAGR",
+    "The constant compound rate connecting two values without intervening flows.",
+    "cagr",
+  ],
+  [
+    "Cost basis",
+    "Acquisition amount attributed to units held, including applicable buying costs.",
+    "average",
+  ],
+  [
+    "Downside deviation",
+    "Root mean square of shortfalls from a minimum return, with other periods counted as zero.",
+    "statistics",
+  ],
+  [
+    "Expiration",
+    "The end of an option’s life, when final exercise or settlement rules apply.",
+    "options",
+  ],
+  [
+    "Funding interval",
+    "Period between scheduled funding transfers on a perpetual contract.",
+    "funding",
+  ],
+  [
+    "Intrinsic value",
+    "The nonnegative value of exercising an option immediately, excluding time value.",
+    "options",
+  ],
+  [
+    "Kelly fraction",
+    "A model stake that maximises expected logarithmic growth given assumed odds.",
+    "kelly",
+  ],
+  [
+    "Maintenance margin",
+    "Minimum collateral requirement used when evaluating an open position.",
+    "liquidation",
+  ],
+  [
+    "Notional value",
+    "Reference exposure on which a contract’s cash flows are calculated.",
+    "funding",
+  ],
+  [
+    "Principal",
+    "Capital borrowed or invested before any interest accrues.",
+    "loan",
+  ],
+  [
+    "Put option",
+    "A right to sell an underlying asset at a specified strike under the contract terms.",
+    "options",
+  ],
+  [
+    "Rebalancing",
+    "Changing holdings to bring actual weights back to chosen targets.",
+    "rebalance",
+  ],
+  [
+    "Sharpe ratio",
+    "Mean excess return divided by its standard deviation over the same period.",
+    "statistics",
+  ],
+  [
+    "Snowball",
+    "Debt repayment order that prioritises the smallest outstanding balance.",
+    "debt",
+  ],
+  [
+    "Sortino ratio",
+    "Mean return above a target relative to the downside deviation around that target.",
+    "statistics",
+  ],
+  [
+    "Standard deviation",
+    "Square root of variance. The sample calculation divides summed squared deviations by n minus one.",
+    "statistics",
+  ],
+  [
+    "Strike price",
+    "Contract price used to determine an option’s exercise value.",
+    "options",
+  ],
+  [
+    "Withdrawal rate",
+    "Annual amount taken from a fund as a fraction of its reference value.",
+    "fi",
+  ],
   [
     "Account currency",
     "The unit in which your cash balance, trading fees and final results are recorded.",
@@ -176,7 +286,7 @@ export default function Glossary() {
       />
       {!matches.length && <p>No matching terms.</p>}
       {matches.map(([word, def, id]) => (
-        <article key={word}>
+        <article id={word.toLowerCase().replaceAll(" ", "-")} key={word}>
           <h3>
             <Link href={byId(id).href}>{word} ↗</Link>
           </h3>

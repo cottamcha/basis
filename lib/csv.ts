@@ -1,5 +1,7 @@
 import { tradeSchema, tradesSchema, type Trade } from "./data";
-const keys = Object.keys(tradeSchema.shape) as (keyof Trade)[];
+const keys = Object.keys(tradeSchema.shape).filter(
+  (k) => k !== "screenshot",
+) as (keyof Trade)[];
 const strings = [
   "instrument",
   "tags",
@@ -9,6 +11,9 @@ const strings = [
   "currency",
   "quote",
   "date",
+  "opened",
+  "review",
+  "discipline",
 ];
 function cell(value: string | number | null) {
   let s = String(value ?? "");
@@ -19,10 +24,10 @@ function cell(value: string | number | null) {
 export function csv(trades: Trade[]) {
   return [
     keys.join(","),
-    ...trades.map((t) => keys.map((k) => cell(t[k])).join(",")),
+    ...trades.map((t) => keys.map((k) => cell(t[k] ?? null)).join(",")),
   ].join("\r\n");
 }
-export function parseCsv(source: string) {
+export function readCsv(source: string) {
   const rows: string[][] = [];
   let row: string[] = [],
     value = "",
@@ -48,28 +53,46 @@ export function parseCsv(source: string) {
   if (
     inside ||
     !header ||
-    keys.some((k) => !header.includes(k)) ||
-    header.length !== keys.length
+    !rows.length ||
+    new Set(header).size !== header.length
+  )
+    throw Error("Invalid CSV");
+  return { header, rows };
+}
+export const fields = keys;
+export function mapTrade(record: Record<string, string>) {
+  const parts = Object.fromEntries(
+    keys.map((k) => {
+      const s = record[k] ?? "";
+      if (!s && ["opened", "review", "discipline"].includes(k))
+        return [k, undefined];
+      return [
+        k,
+        strings.includes(k)
+          ? s.replace(/^'/, "")
+          : s === ""
+            ? null
+            : s.trim() === ""
+              ? NaN
+              : Number(s),
+      ];
+    }),
+  );
+  return tradeSchema.parse(parts);
+}
+export function parseCsv(source: string) {
+  const { header, rows } = readCsv(source);
+  if (
+    keys.some(
+      (k) =>
+        !["opened", "review", "discipline"].includes(k) && !header.includes(k),
+    )
   )
     throw Error("Invalid header");
   return tradesSchema.parse(
     rows.map((r) => {
-      if (r.length !== keys.length) throw Error("Missing columns");
-      return Object.fromEntries(
-        keys.map((k) => {
-          const s = r[header.indexOf(k)];
-          return [
-            k,
-            strings.includes(k)
-              ? s.replace(/^'/, "")
-              : s === ""
-                ? null
-                : s.trim() === ""
-                  ? NaN
-                  : Number(s),
-          ];
-        }),
-      );
+      if (r.length !== header.length) throw Error("Missing columns");
+      return mapTrade(Object.fromEntries(header.map((k, i) => [k, r[i]])));
     }),
   );
 }

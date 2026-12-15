@@ -3,6 +3,9 @@ export const markets = [
   ["Tokyo", "Asia/Tokyo", 9, "#f5ae67"],
   ["London", "Europe/London", 8, "#63b5ff"],
   ["New York", "America/New_York", 8, "#52d49a"],
+  ["Frankfurt", "Europe/Berlin", 8, "#ffac70"],
+  ["Hong Kong", "Asia/Hong_Kong", 9, "#ea9cd0"],
+  ["Singapore", "Asia/Singapore", 9, "#67dce8"],
 ] as const;
 const formats = new Map<string, Intl.DateTimeFormat>();
 export function local(t: number, zone: string) {
@@ -40,7 +43,7 @@ export function transition(t: number, i: number) {
   while (active(next, i) === active(t, i) && next - t < 96 * H) next += H;
   return next;
 }
-export function timeline(t: number, zone: string) {
+export function timeline(t: number, zone: string, full = true) {
   // Find the first minute in this local day, including offset transitions.
   const date = new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,
@@ -59,9 +62,9 @@ export function timeline(t: number, zone: string) {
   const midnight = hi * 60000;
   const start = t >= midnight + 24 * H ? midnight + H : midnight;
   const stamps = Array.from({ length: 97 }, (_, i) => start + (i * H) / 4);
-  const rows = markets.map((_, i) =>
-    stamps.slice(0, -1).map((s) => active(s, i)),
-  );
+  const rows = markets
+    .slice(0, full ? markets.length : 4)
+    .map((_, i) => stamps.slice(0, -1).map((s) => active(s, i)));
   return {
     start,
     stamps,

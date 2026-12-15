@@ -33,11 +33,34 @@ const cases: [string, Values, number][] = [
   ["cryptoavg", { fees: 15 }, 81],
   ["percentage", { start: -100, end: -80 }, 20],
   ["savings", { initial: 0, goal: 12000, years: 5, rate: 0 }, 200],
+  ["kelly", { win: 55, ratio: 1 }, 10],
+  ["ruin", {}, 50],
+  ["fib", {}, 176.4],
+  ["pivot", {}, 100],
+  ["flat", { side: -1, fees: 5 }, 99.5],
+  ["fees", {}, 50],
+  ["liquidation", { maintenance: 0 }, 90],
+  ["prop", { days: 1, goal: 2 }, 50],
+  ["cagr", {}, 10],
+  ["drip", { years: 1 }, 10.4],
+  ["rebalance", {}, -1000],
+  ["opportunity", { years: 1 }, -30],
+  ["fi", {}, 750000],
+  ["retirement", { initial: 120000, monthly: 0, rate: 0, inflation: 0 }, 500],
+  ["statistics", {}, 1.7888543819998317],
+  ["mortgage", { apr: 0 }, 0],
+  ["loan", { apr: 0 }, 1000],
+  ["emergency", {}, 5000],
+  ["debt", { apr: 0, other: 0 }, 0],
+  ["savingrate", {}, 25],
+  ["worth", {}, 73000],
+  ["options", {}, 1500],
+  ["funding", {}, -3],
 ];
 describe("Registry", () => {
   it("covers every tool and unique routes", () => {
     expect(cases.map((c) => c[0])).toEqual(tools.map((t) => t.id));
-    expect(new Set(tools.map((t) => t.slug)).size).toBe(24);
+    expect(new Set(tools.map((t) => t.slug)).size).toBe(47);
   });
   it.each(cases)("%s known result", (id, v, want) =>
     expect(run(id, v)).toBeCloseTo(want, 7),

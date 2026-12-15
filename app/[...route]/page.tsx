@@ -1,3 +1,4 @@
+import { guides } from "@/lib/learn";
 import { SimulationIndex } from "@/components/SimulationIndex";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -51,6 +52,7 @@ export default async function Page({ params }: Props) {
   const t = tools.find((t) => t.href === path),
     index = sims.findIndex((_, i) => simPath(i) === path),
     category = categories.find((c) => "/tools/" + c.toLowerCase() === path);
+  const guide = guides.find((g) => "/learn/" + g[0] === path);
   const crumbs = [
     ["Overview", "/"],
     ...(t || category
@@ -100,7 +102,10 @@ export default async function Page({ params }: Props) {
       <div className="crumbs row wrap" aria-label="Breadcrumbs">
         {crumbs.slice(0, -1).map(([name, p]) => (
           <span key={p}>
-            <Link href={p}>{name}</Link> /{" "}
+            <Link prefetch={false} href={p}>
+              {name}
+            </Link>{" "}
+            /{" "}
           </span>
         ))}
         {title}
@@ -109,6 +114,48 @@ export default async function Page({ params }: Props) {
         <h1>{title}</h1>
         {!info[path] && <p>{description}</p>}
       </div>
+      {path === "/learn" && (
+        <div className="two">
+          {guides.map(([slug, label, id, intro]) => {
+            const Icon = byId(id).icon;
+            return (
+              <Link
+                prefetch={false}
+                className="panel"
+                key={slug}
+                href={"/learn/" + slug}
+              >
+                <h2>
+                  <Icon />
+                  {label}
+                </h2>
+                <p>{intro}</p>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+      {guide && (
+        <>
+          <article className="panel reading">
+            <p>{guide[4]}</p>
+            <h2>Work through the numbers</h2>
+            <p>{guide[5]}</p>
+            <h2>Try it yourself</h2>
+            <p>{guide[6]}</p>
+            <div className="row wrap">
+              <Link prefetch={false} href={byId(guide[2]).href}>
+                {byId(guide[2]).title} →
+              </Link>
+              <Link prefetch={false} href="/learn">
+                All guides
+              </Link>
+            </div>
+          </article>
+          <AdSlot placement="editorial" />
+        </>
+      )}
+      {category && <AdSlot placement="category" />}
       {(category || path === "/tools" || path === "/favourites") && (
         <Directory category={category} favourites={path === "/favourites"} />
       )}
@@ -136,13 +183,22 @@ export default async function Page({ params }: Props) {
               <summary>{t.question}</summary>
               <p>{t.answer}</p>
             </details>
-            <Link href="/methodology">Calculation methodology →</Link>
+            <Link prefetch={false} href="/methodology">
+              Calculation methodology →
+            </Link>
           </article>
+          {guides
+            .filter((g) => g[2] === t.id)
+            .map((g) => (
+              <Link prefetch={false} key={g[0]} href={"/learn/" + g[0]}>
+                {g[1]} →
+              </Link>
+            ))}
           <h2>Related calculators</h2>
           <div className="toolList">
             {t.related.map(byId).map((r) => (
               <div key={r.id}>
-                <Link href={r.href}>
+                <Link prefetch={false} href={r.href}>
                   <r.icon />
                   {r.title}
                 </Link>
@@ -163,8 +219,12 @@ export default async function Page({ params }: Props) {
               <p>No public contact address has been configured.</p>
             ))}
           <div className="row wrap">
-            <Link href="/tools">Browse tools</Link>
-            <Link href="/glossary">Glossary</Link>
+            <Link prefetch={false} href="/tools">
+              Browse tools
+            </Link>
+            <Link prefetch={false} href="/glossary">
+              Glossary
+            </Link>
           </div>
         </article>
       )}

@@ -128,6 +128,9 @@ export function Fields({
                 {x.unit === "$" && <span aria-hidden>{symbol(c)}</span>}
                 <input
                   type="number"
+                  inputMode={
+                    x.min < 0 ? undefined : x.integer ? "numeric" : "decimal"
+                  }
                   aria-label={x.label}
                   min={x.min}
                   max={x.max}
@@ -196,6 +199,9 @@ export function Modal({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLInputElement>("[data-initial-focus]")?.focus({
+      preventScroll: true,
+    });
     return () => el.close();
   }, []);
   return (
@@ -265,11 +271,11 @@ export function Upload({
           e.target.value = "";
           if (file)
             try {
-              if (file.size > 20000000) throw Error();
-              onFile(await file.text());
+              if (file.size > 100000000) throw Error();
+              await onFile(await file.text());
             } catch {
               alert(
-                "Invalid file. Check the format, schema and size (20 MB maximum).",
+                "Invalid file. Check the format, schema and size (100 MB maximum).",
               );
             }
         }}

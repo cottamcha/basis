@@ -9,12 +9,19 @@ import "./navigation.css";
 import "./overview.css";
 import "./instruments.css";
 import "./workbench.css";
+import "./plus.css";
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#edf2f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#070c15" },
+  ],
 };
 export const metadata = {
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "BASIS" },
   metadataBase: new URL(brand.url),
   title: {
     default: brand.name + " — " + brand.tagline,

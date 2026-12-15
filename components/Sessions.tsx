@@ -13,6 +13,7 @@ import {
 } from "@/lib/sessions";
 import { useStore } from "@/lib/state";
 import { Zone } from "./ui";
+import { Atlas, Clocks } from "./Atlas";
 function Flag({ i }: { i: number }) {
   return (
     <svg className="flag" viewBox="0 0 24 16" aria-hidden>
@@ -117,8 +118,8 @@ export function Sessions({ full = false }: { full?: boolean }) {
   }, []);
   const minute = civilOffset(Math.floor(time / 60000) * 60000, zone, offset);
   const { start, stamps, rows, overlap } = useMemo(
-    () => timeline(minute, zone),
-    [minute, zone],
+    () => timeline(minute, zone, full),
+    [minute, zone, full],
   );
   if (!time)
     return (
@@ -186,6 +187,7 @@ export function Sessions({ full = false }: { full?: boolean }) {
           </button>
         </div>
       )}
+      {full && <Atlas time={cursor} />}
       <div className="timeline">
         <div className="tracks">
           <div className="sharedHours">
@@ -221,7 +223,7 @@ export function Sessions({ full = false }: { full?: boolean }) {
                     "var(--third)",
                     "var(--accent)",
                     "var(--fourth)",
-                  ][i]
+                  ][i] ?? markets[i][3]
                 }
               />
             </div>
@@ -248,12 +250,12 @@ export function Sessions({ full = false }: { full?: boolean }) {
             onDoubleClick={() => select(undefined)}
           />
         </div>
-        {markets.map(([city, z], i) => {
+        {markets.slice(0, rows.length).map(([city, z], i) => {
           const open = active(cursor, i),
             mins = Math.ceil((transition(cursor, i) - cursor) / 60000);
           return (
             <div className="market" key={z}>
-              <Flag i={i} />
+              {i < 4 ? <Flag i={i} /> : <Globe2 size={16} />}
               <strong>{city}</strong>
               <span className="mono">{local(cursor, z).time}</span>
               <small className={open ? "positive" : ""}>
@@ -292,6 +294,7 @@ export function Sessions({ full = false }: { full?: boolean }) {
             saving rules. The chart covers 24 elapsed hours, so a clock change
             may shift the last label.
           </p>
+          <Clocks time={cursor} />
           <div className="clocks">
             {markets.map(([city, z, h]) => {
               const clock = local(cursor, z);

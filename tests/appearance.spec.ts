@@ -87,6 +87,9 @@ test("chart exploration, legend and keyboard palette", async ({
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(chart.locator("svg path[stroke-dasharray]")).toHaveCount(0);
   await page.keyboard.press("Control+k");
+  await expect(
+    page.getByRole("combobox", { name: "Search", exact: true }),
+  ).toBeFocused();
   await page
     .getByRole("combobox", { name: "Search", exact: true })
     .fill("Position size");
@@ -173,4 +176,23 @@ test("previous preferences survive and the pre-paint theme works without applica
     "31415",
   );
   await expect(page.locator(".today")).toContainText("London");
+});
+
+test("compact navigation keeps icons and the journal leaves space for time", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 850 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByLabel("Compact navigation").check();
+  await page.keyboard.press("Escape");
+  const dock = page.getByRole("navigation", { name: "Main" });
+  for (const icon of await dock.locator("a svg").all())
+    await expect(icon).toBeVisible();
+  await dock.getByRole("link", { name: "Journal" }).click();
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.getByRole("button", { name: "New trade" }).click();
+  const field = page.locator('dialog input[type="datetime-local"]');
+  await expect(field).toBeVisible();
+  expect(await field.evaluate((el) => el.clientWidth)).toBeGreaterThan(240);
 });

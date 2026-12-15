@@ -5,6 +5,12 @@ const loading = () => (
     Opening…
   </div>
 );
+const Profiles = dynamic(() => import("./Profiles"), { loading }),
+  Library = dynamic(() => import("./Library"), { loading }),
+  Portfolio = dynamic(() => import("./Portfolio"), { loading }),
+  Insights = dynamic(() => import("./Insights"), { loading });
+const Strategies = dynamic(() => import("./Strategies"), { loading });
+const Widgets = dynamic(() => import("./Widgets"), { loading });
 const Workspace = dynamic(() => import("./Workspace"), { loading });
 const Journal = dynamic(() => import("./Journal"), { loading });
 const Settings = dynamic(() => import("./Settings"), { loading });
@@ -15,8 +21,19 @@ const Diagnostics =
     ? dynamic(() => import("./Diagnostics"))
     : null;
 export function Modules({ path, index }: { path: string; index: number }) {
+  if (path === "/simulators/compare") return <Strategies />;
   if (index >= 0) return <Simulators index={index} />;
   switch (path) {
+    case "/profiles":
+      return <Profiles />;
+    case "/library":
+      return <Library />;
+    case "/portfolio":
+      return <Portfolio />;
+    case "/insights":
+      return <Insights />;
+    case "/widgets":
+      return <Widgets />;
     case "/workspace":
       return <Workspace />;
     case "/journal":

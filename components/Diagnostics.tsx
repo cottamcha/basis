@@ -1,5 +1,6 @@
 "use client";
-import { tools, defaults } from "@/lib/tools";
+import { tools, defaults, evaluate } from "@/lib/tools";
+import { slots } from "./AdSlot";
 import { brand, sims } from "@/lib/config";
 import { useStore } from "@/lib/state";
 export default function Diagnostics() {
@@ -14,13 +15,21 @@ export default function Diagnostics() {
         Contact {brand.contact ? "set" : "unset"} · External analytics endpoint{" "}
         {process.env.NEXT_PUBLIC_ANALYTICS_ENDPOINT ? "configured" : "off"}
       </p>
+      <p>
+        {tools.length} registered tools · Profiles · Portfolio · Library ·
+        Insights · Widgets · {Object.values(slots).filter(Boolean).length}{" "}
+        configured ad slots
+      </p>
       <h2>Local session events only</h2>
       <pre>{events.join("\n") || "None recorded"}</pre>
       <h2>Registry checks</h2>
       {tools.map((t) => (
         <div key={t.id}>
           {t.title} ·{" "}
-          {t.schema.safeParse(defaults(t.fields)).success
+          {evaluate(t, defaults(t.fields)).rows &&
+          t.seo.title &&
+          t.seo.description &&
+          t.href
             ? "Valid"
             : "Check defaults"}
         </div>

@@ -139,12 +139,12 @@ export default function Chart({
   const floor = Math.floor(min / step) * step,
     top = Math.max(max + step * 0.23, step * 0.2),
     count = Math.floor((top - floor) / step);
-  const y = (n: number) => (100 * (top - n)) / (top - floor),
+  const y = (n: number) => 100 * ((top - n) / (top - floor)),
     end = Math.max(...lines.map((l) => l.length)) - 1;
   const paths = useMemo(
     () =>
       lines.map((l) =>
-        pathFor(l, end, (n) => (100 * (top - n)) / (top - floor)),
+        pathFor(l, end, (n) => 100 * ((top - n) / (top - floor))),
       ),
     [top, floor, lines, end],
   );

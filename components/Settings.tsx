@@ -1,6 +1,7 @@
 "use client";
+import { Install } from "./Install";
 import { Appearance } from "./Appearance";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore, prefer, update, notify, download } from "@/lib/state";
 import { prefsSchema, base, empty, migrate } from "@/lib/data";
 import { Currency, Select, Zone, Upload } from "./ui";
@@ -8,10 +9,25 @@ export default function Settings() {
   const { prefs: p, data, ready } = useStore();
   const [balance, set] = useState(""),
     [risk, edit] = useState("");
+  const [usage, show] = useState(""),
+    [due, remind] = useState(false);
+  useEffect(() => {
+    remind(!p.backupAt || Date.now() - Date.parse(p.backupAt) > 30 * 86400000);
+    navigator.storage
+      ?.estimate?.()
+      .then((x) =>
+        show(
+          ((x.usage ?? 0) / 1048576).toFixed(1) +
+            " MB used across this site, including caches",
+        ),
+      )
+      .catch(() => show("Storage estimate unavailable"));
+  }, [p.backupAt]);
   if (!ready) return <p>Loading settings…</p>;
   return (
     <div className="stack">
       <Appearance />
+      <Install />
       <div className="two">
         <section className="panel">
           <h2>Region</h2>
@@ -96,33 +112,91 @@ export default function Settings() {
       <section id="data" className="panel">
         <h2>Local data</h2>
         <p>
+          Keep backups below the 100 MB import limit. Large attachments increase
+          local storage use.
+        </p>
+        <small>
+          {usage} · {data.trades.length} trades · {data.transactions.length}{" "}
+          transactions · {data.scenarios.length} scenarios
+        </small>
+        {due && (
+          <p>
+            Backup reminder · Export a private copy every month and before
+            clearing browser data.
+          </p>
+        )}
+        {p.backupAt && (
+          <small>
+            Last export requested {new Date(p.backupAt).toLocaleString()}
+          </small>
+        )}
+        <details>
+          <summary>Remove selected data</summary>
+          <div className="row wrap">
+            {Object.entries({
+              Journal: { trades: [], rules: "" },
+              Portfolio: { transactions: [], quotes: [], snapshots: [] },
+              Library: { history: [], scenarios: [] },
+              Profiles: { profiles: [], activeProfile: "" },
+              Workspaces: { spaces: empty.spaces, active: 0 },
+              "Overview notes": { notes: "" },
+            }).map(([k, patch]) => (
+              <button
+                key={k}
+                onClick={() => {
+                  if (confirm("Erase " + k + " from this browser?")) {
+                    if (k === "Overview notes") prefer({ overviewNote: "" });
+                    update(patch);
+                    notify(k + " removed");
+                  }
+                }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        </details>
+        <p>
           Clearing browser storage can erase your work. Backups contain
           unencrypted personal records. Keep them in a private location. Import
           replaces this browser’s data.
         </p>
         <div className="row wrap">
           <button
-            onClick={() =>
+            onClick={() => {
+              const backupAt = new Date().toISOString();
               download(
-                JSON.stringify({ prefs: p, data }, null, 2),
+                JSON.stringify(
+                  { version: 3, prefs: { ...p, backupAt }, data },
+                  null,
+                  2,
+                ),
                 "backup.json",
-              )
-            }
+              );
+              prefer({ backupAt });
+            }}
           >
             Export all data
           </button>
           <Upload
             label="Import backup"
-            onFile={(s) => {
+            onFile={async (s) => {
               const raw = JSON.parse(s);
-              if (!raw.data) throw Error();
+              if (!raw.data || (raw.version !== undefined && raw.version !== 3))
+                throw Error();
               const restored = migrate(raw.data),
                 prefs = prefsSchema.parse(raw.prefs);
               if (
                 confirm("Replace all settings and records from this backup?")
               ) {
-                prefer(prefs);
-                update(restored, true);
+                if (!(await update(restored, true)))
+                  return notify(
+                    "Backup only loaded in memory. Storage unavailable.",
+                  );
+                prefer({
+                  ...prefs,
+                  overviewNote: prefs.overviewNote ?? restored.notes,
+                });
                 set("");
                 edit("");
                 notify("Backup loaded");
@@ -134,11 +208,12 @@ export default function Settings() {
             onClick={async () => {
               if (
                 confirm(
-                  "Permanently remove all preferences, trades, layouts, notes and scenarios in this browser?",
+                  "Permanently remove every BASIS preference and record, including portfolio, profiles, journal, library and workspaces, in this browser?",
                 )
               ) {
-                prefer(base);
-                await update(empty, true);
+                if (!(await update(empty, true)))
+                  return notify("Unable to clear stored records.");
+                prefer({ ...base, overviewNote: "" });
                 try {
                   localStorage.removeItem("basis.prefs");
                 } catch {

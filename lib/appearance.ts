@@ -10,6 +10,9 @@ export const tones = {
 } as const;
 export const appearanceDefaults = {
   preset: "Arctic",
+  wallpaper: "Waves" as const,
+  blur: 0,
+  moving: false,
   custom: "#649ff5",
   glass: 68,
   illumination: 80,
@@ -20,7 +23,10 @@ export const appearanceDefaults = {
 export const presets = Object.keys(tones) as (keyof typeof tones)[];
 // Self-contained to run unchanged in the pre-paint script and on preference updates.
 export function applyAppearance(
-  p: Partial<typeof appearanceDefaults> & { theme?: string },
+  p: Partial<Omit<typeof appearanceDefaults, "wallpaper">> & {
+    theme?: string;
+    wallpaper?: string;
+  },
   palettes: typeof tones,
 ) {
   const el = document.documentElement,
@@ -47,6 +53,12 @@ export function applyAppearance(
     second = h + 34;
     sat = Math.min(0.18, c * 1.25);
   }
+  el.dataset.wall = p.wallpaper ?? "Waves";
+  el.dataset.moving = p.moving ? "yes" : "no";
+  style.setProperty(
+    "--wallBlur",
+    Math.min(30, Math.max(0, Number(p.blur) || 0)) + "px",
+  );
   el.dataset.mode = light ? "light" : "dark";
   el.dataset.density = p.density === "compact" ? "compact" : "comfortable";
   el.dataset.motion = p.reduceMotion ? "reduce" : "full";
@@ -65,7 +77,7 @@ export function applyAppearance(
 }
 export function bootScript() {
   return (
-    "try{(" +
+    "if(!location.pathname.startsWith('/embed/'))try{(" +
     applyAppearance.toString() +
     ')(JSON.parse(localStorage.getItem("basis.prefs")||"{}"),' +
     JSON.stringify(tones) +

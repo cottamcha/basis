@@ -61,7 +61,8 @@ export function monte({
   const paths: number[][] = [],
     draws: number[] = [],
     ends: number[] = [];
-  let below = 0,
+  let sum = 0,
+    below = 0,
     cross = 0;
   for (let i = 0; i < runs; i++) {
     let v = balance,
@@ -86,6 +87,7 @@ export function monte({
     if (i < 16) paths.push(path);
     if (v < balance) below++;
     if (hit) cross++;
+    sum += v;
     ends.push(v);
     draws.push(dd * 100);
   }
@@ -104,6 +106,7 @@ export function monte({
     return { low, high, bins, median: pct(0.5), p5: pct(0.05), p95: pct(0.95) };
   }
   return {
+    mean: sum / runs,
     paths,
     draw: stats(draws),
     end: stats(ends),

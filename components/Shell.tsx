@@ -26,6 +26,12 @@ import {
   Command,
 } from "lucide-react";
 import { applyAppearance, tones } from "@/lib/appearance";
+import { rank, arithmetic } from "@/lib/search";
+import { entries } from "./Glossary";
+import { copy } from "@/lib/state";
+import { Worker } from "./Install";
+import { ProfileSwitch } from "./Profiles";
+import { Wallet, BookMarked, ChartPie, Lightbulb } from "lucide-react";
 import { Atmosphere, Mark } from "./Brand";
 import { tools } from "@/lib/tools";
 import { brand, categories, sims, simPath } from "@/lib/config";
@@ -47,9 +53,15 @@ const groups = [
   ],
   [
     ["Journal", "/journal", NotebookPen],
+    ["Portfolio", "/portfolio", ChartPie],
+    ["Library", "/library", BookMarked],
+    ["Profiles", "/profiles", Wallet],
+    ["BASIS Insights", "/insights", Lightbulb],
     ["Favourites", "/favourites", Star],
   ],
   [
+    ["Learn", "/learn", BookOpen],
+    ["Widgets", "/widgets", Grid2X2],
     ["Glossary", "/glossary", BookOpen],
     ["Settings", "/settings", Settings],
   ],
@@ -85,12 +97,75 @@ function SearchBox({ close }: { close: () => void }) {
   const router = useRouter(),
     [q, query] = useState(""),
     [focus, setFocus] = useState(0);
-  const matches = searchItems.filter((t) =>
-    (t.name + " " + t.description)
-      .toLowerCase()
-      .includes(q.toLowerCase().trim()),
-  );
+  const { data, prefs } = useStore(),
+    answer = arithmetic(q);
+  const all = [
+    ...searchItems,
+    {
+      name: "Compare strategies",
+      href: "/simulators/compare",
+      description: "Simulation",
+    },
+    {
+      name: "Appearance and wallpaper",
+      href: "/settings#appearance",
+      description: "Settings",
+    },
+    ...entries.map(([name]) => ({
+      name,
+      description: "Glossary",
+      href: "/glossary#" + name.toLowerCase().replaceAll(" ", "-"),
+    })),
+    ...data.profiles.map((x) => ({
+      name: x.name,
+      href: "/profiles#profile-" + encodeURIComponent(x.id),
+      description: "Profile",
+    })),
+    ...data.scenarios.map((s, i) => ({
+      name: s.name,
+      href: "/library#saved-" + i,
+      description: "Scenario " + s.name,
+    })),
+  ];
+  const matches =
+    answer !== undefined
+      ? [{ name: "= " + answer, description: "Copy", href: "#math" }]
+      : q.trim()
+        ? all
+            .map((item) => ({
+              ...item,
+              score: rank(item.name + " " + item.description, q),
+            }))
+            .filter((x) => x.score < 100)
+            .sort((a, b) => a.score - b.score)
+        : [
+            ...prefs.searches.map((name, i) => ({
+              name,
+              href: "#recent" + i,
+              description: "Recent",
+            })),
+            ...searchItems,
+          ];
   function go(href: string) {
+    if (href.startsWith("#recent")) {
+      query(prefs.searches[+href.slice(7)]);
+      setFocus(0);
+      return;
+    }
+    if (href === "#math") {
+      copy(String(answer));
+      close();
+      return;
+    }
+    if (q.trim() && q.length <= 120)
+      prefer({
+        searches: [
+          q.trim(),
+          ...prefs.searches.filter((x) => x !== q.trim()),
+        ].slice(0, 5),
+      });
+    track("search_selected");
+
     track("search_performed");
     close();
     if (href === "#theme") theme();
@@ -106,8 +181,8 @@ function SearchBox({ close }: { close: () => void }) {
       <div className="paletteInput">
         <Search />
         <input
-          autoFocus
-          placeholder="Tools, categories and actions…"
+          data-initial-focus
+          placeholder="Tools, saved work or 15% of 3500…"
           aria-label="Search"
           role="combobox"
           aria-expanded="true"
@@ -135,6 +210,11 @@ function SearchBox({ close }: { close: () => void }) {
           }}
         />
       </div>
+      {!q && !!prefs.searches.length && (
+        <button onClick={() => prefer({ searches: [] })}>
+          Clear recent searches
+        </button>
+      )}
       <div className="matches" id="matches" role="listbox" aria-label="Results">
         {matches.map((item, i) => {
           const Icon =
@@ -146,7 +226,7 @@ function SearchBox({ close }: { close: () => void }) {
               role="option"
               aria-selected={i === focus}
               tabIndex={-1}
-              key={item.href}
+              key={item.href + i}
               id={"match-" + i}
               className={i === focus ? "active" : ""}
               onClick={() => go(item.href)}
@@ -183,9 +263,15 @@ export function SearchTrigger({ wide = false }: { wide?: boolean }) {
   );
 }
 export default function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  if (path.startsWith("/embed/")) return children;
+  return <Application>{children}</Application>;
+}
+function Application({ children }: { children: ReactNode }) {
   const path = usePathname(),
     p = useStore((s) => s.prefs),
     error = useStore((s) => s.error),
+    saving = useStore((s) => s.saving),
     notice = useStore((s) => s.notice);
   const [menu, open] = useState(false),
     [search, show] = useState(false),
@@ -195,6 +281,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     const keys = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        open(false);
         show((s) => !s);
       }
     };
@@ -230,16 +317,23 @@ export default function Shell({ children }: { children: ReactNode }) {
         path === "/" ? "overview" : "",
       ].join(" ")}
     >
+      <Worker />
       <Atmosphere />
       <header className="shell">
         <div className="top">
-          <Link className="wordmark" href="/" aria-label={brand.name}>
+          <Link
+            prefetch={false}
+            className="wordmark"
+            href="/"
+            aria-label={brand.name}
+          >
             <Mark />
             <strong>{brand.name}</strong>
           </Link>
           <nav className="dock glass" aria-label="Main">
             {primary.map(([name, href, Icon]) => (
               <Link
+                prefetch={false}
                 key={href}
                 href={href}
                 title={name}
@@ -280,6 +374,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <Moon className="moon" />
             </button>
             <Link
+              prefetch={false}
               className="glass icon"
               aria-label="Settings"
               title="Settings and appearance"
@@ -309,6 +404,8 @@ export default function Shell({ children }: { children: ReactNode }) {
           {brand.name} · {brand.tagline}
         </span>
         {[
+          "Learn",
+          "Widgets",
           "About",
           "Methodology",
           "Privacy",
@@ -317,7 +414,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           "Disclaimer",
           "Contact",
         ].map((x) => (
-          <Link key={x} href={"/" + x.toLowerCase()}>
+          <Link prefetch={false} key={x} href={"/" + x.toLowerCase()}>
             {x}
           </Link>
         ))}
@@ -325,6 +422,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <nav className="bottom glass" aria-label="Mobile">
         {primary.map(([name, href, Icon]) => (
           <Link
+            prefetch={false}
             key={href}
             href={href}
             aria-current={active(href) ? "page" : undefined}
@@ -340,9 +438,11 @@ export default function Shell({ children }: { children: ReactNode }) {
       </nav>
       {menu && (
         <Modal title="Navigation" close={() => open(false)}>
+          <ProfileSwitch />
           <nav className="navList">
             {links.map(([name, href, Icon]) => (
               <Link
+                prefetch={false}
                 key={href}
                 href={href}
                 aria-current={path === href ? "page" : undefined}
@@ -378,7 +478,12 @@ export default function Shell({ children }: { children: ReactNode }) {
         </Modal>
       )}
       {search && <SearchBox close={() => show(false)} />}
-      {notice && (
+      {saving && (
+        <div className="saveProgress" role="status">
+          Saving locally…
+        </div>
+      )}
+      {!saving && notice && (
         <div className="toast glass" role="status">
           {notice}
         </div>

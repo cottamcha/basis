@@ -48,7 +48,7 @@ export function Directory({
   home?: boolean;
   favourites?: boolean;
 }) {
-  const { fav, recent } = useStore((s) => s.prefs);
+  const { fav, recent, overview, counts } = useStore((s) => s.prefs);
   const [q, query] = useState(""),
     [filter, choose] = useState("All");
   const matches = tools.filter(
@@ -60,8 +60,20 @@ export function Directory({
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
   );
-  const seen = recent.filter((id) => !fav.includes(id)),
-    ids = [...fav, ...seen];
+  const frequent = overview.includes("Frequent tools")
+    ? Object.keys(counts)
+        .filter((id) => !overview.includes("Favourites") || !fav.includes(id))
+        .sort((a, b) => counts[b] - counts[a])
+        .slice(0, 6)
+    : [];
+  const seen = recent.filter(
+      (id) => !fav.includes(id) && !frequent.includes(id),
+    ),
+    ids = [
+      ...frequent,
+      ...(overview.includes("Favourites") ? fav : []),
+      ...seen,
+    ];
   if (favourites)
     return fav.length ? (
       <List items={fav.map(byId)} describe />
@@ -83,12 +95,7 @@ export function Directory({
         <>
           <div className="between">
             <h2>
-              {fav.length ? (
-                <>
-                  <Star />
-                  Favourites
-                </>
-              ) : seen.length ? (
+              {seen.length ? (
                 <>
                   <History />
                   Recently used
@@ -105,26 +112,21 @@ export function Directory({
             </Link>
           </div>
           <List
-            items={(fav.length
-              ? fav
-              : seen.length
-                ? seen
-                : [
-                    "compound",
-                    "pip",
-                    "expectancy",
-                    "savings",
-                    "drawdown",
-                    "crypto",
-                  ]
-            ).map(byId)}
+            items={(seen.length
+              ? seen
+              : [
+                  "compound",
+                  "pip",
+                  "expectancy",
+                  "savings",
+                  "drawdown",
+                  "crypto",
+                ]
+            )
+              .filter((id) => !frequent.includes(id) && !fav.includes(id))
+              .map(byId)}
           />
-          {fav.length > 0 && seen.length > 0 && (
-            <>
-              <h3>Recently used</h3>
-              <List items={seen.map(byId)} />
-            </>
-          )}
+
           <div className="between">
             <h2>Browse by category</h2>
             <Link className="arrow" href="/favourites">

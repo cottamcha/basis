@@ -229,6 +229,14 @@ function profit(v: Values): Outputs {
     ["Net return", (afterFees / (v.entry * v.qty)) * 100, "%"],
   ];
 }
+import { amortize, challenge, payoff, riskStats, ruin } from "./models";
+const count = (key: string, label: string, n: number, max = 1000000) =>
+  f(key, label, n, "", 1, max, undefined, true);
+const debtFields = [
+  m("principal", "Principal", 10000, pos),
+  p("apr", "Nominal APR", 8),
+  count("months", "Term in months", 10, 600),
+];
 export const tools = [
   tool(
     "size",
@@ -834,6 +842,702 @@ export const tools = [
     "Why can the payment be zero?",
     "Projected current savings may already cover the goal.",
     ["investment", "inflation"],
+  ),
+  tool(
+    "kelly",
+    "Kelly Criterion",
+    0,
+    Scale,
+    "fractional optimal stake",
+    [win, { ...ratio, min: pos }, p("fraction", "Fraction of Kelly", 50)],
+    (v) => {
+      const k = v.win - (100 - v.win) / v.ratio;
+      return [
+        ["Unconstrained Kelly fraction", k, "%"],
+        ["Scaled positive fraction", (Math.max(0, k) * v.fraction) / 100, "%"],
+      ];
+    },
+    "Explore the growth-optimal fraction in a binary model and how sensitive it is to estimated odds.",
+    "For net odds b and win probability p, full Kelly is p − (1 − p) / b. The scaled illustration floors negative values at zero.",
+    "At even odds and 55% wins the raw fraction is 10%. Half of that is 5%.",
+    "Independent repeated outcomes with known probabilities and divisible stakes. Estimation errors can dominate. This is not a sizing recommendation.",
+    "Using a gross payout including the returned stake as net odds.",
+    "What does a negative result mean?",
+    "The specified side has negative expectation under the assumptions.",
+    ["expectancy", "size"],
+  ),
+  tool(
+    "ruin",
+    "Risk of Ruin",
+    0,
+    ShieldCheck,
+    "gambler bankruptcy",
+    [
+      win,
+      count("bank", "Starting risk units", 5),
+      count("target", "Target units", 10),
+    ],
+    (v) => [
+      ["Ruin before target", 100 * ruin(v), "%"],
+      ["Reach target first", 100 * (1 - ruin(v)), "%"],
+    ],
+    "Estimate the probability of exhausting a fixed stake before reaching a specified target.",
+    "For odds r = loss probability / win probability, ruin from i before N is (rⁱ − rᴺ) / (1 − rᴺ). At even odds use 1 − i/N.",
+    "Starting at 5 with a target of 10 and fair even-money outcomes gives 50% ruin.",
+    "Independent steps of exactly +1 or −1. Both endpoints stop play. No time limit or position resizing.",
+    "Applying this to percentage risk, which changes the cash stake.",
+    "Can the win probability be zero?",
+    "Yes. Every step then loses one unit until ruin.",
+    ["kelly", "risk"],
+  ),
+  tool(
+    "fib",
+    "Fibonacci Retracement",
+    0,
+    Layers,
+    "swing levels",
+    [m("first", "Swing start", 100), m("second", "Swing end", 200)],
+    (v) => {
+      check(v.first !== v.second, "Use a positive swing distance.");
+      return [23.6, 38.2, 50, 61.8, 78.6].map((n) => [
+        n + "% level",
+        v.second + ((v.first - v.second) * n) / 100,
+        "$",
+      ]);
+    },
+    "Map common retracement levels for a rising or falling price swing.",
+    "Move from the end toward the start by the selected fraction of the signed swing.",
+    "A rise from 100 to 200 places a 38.2% retracement at 161.8.",
+    "Linear price scale. The midpoint is a convention, not a Fibonacci ratio.",
+    "Reversing the chronological order of prices.",
+    "Do the levels predict reversals?",
+    "They only mark proportions of the move.",
+    ["pivot", "rr"],
+  ),
+  tool(
+    "pivot",
+    "Pivot Point",
+    0,
+    Target,
+    "support resistance classic",
+    [
+      m("high", "Previous high", 110),
+      m("low", "Previous low", 90),
+      m("close", "Previous close", 100),
+    ],
+    (v) => {
+      check(
+        v.low <= v.close && v.close <= v.high,
+        "Close cannot exceed the prior range.",
+      );
+      const a = (v.high + v.low + v.close) / 3,
+        d = v.high - v.low;
+      return [
+        ["Classic pivot", a, "$"],
+        ["Resistance 1", 2 * a - v.low, "$"],
+        ["Support 1", 2 * a - v.high, "$"],
+        ["Resistance 2", a + d, "$"],
+        ["Support 2", a - d, "$"],
+      ];
+    },
+    "Compute classic reference levels from a previous high, low and close.",
+    "Pivot is the mean of the three prices. Double it and subtract the low or high for R1 or S1. Add or subtract the full range for R2 or S2.",
+    "High 110, low 90 and close 100 give pivot 100 and first support 90.",
+    "Use one complete interval. Outputs may extend outside tradable prices.",
+    "Combining a weekly high with a daily low.",
+    "Which pivot variant is used?",
+    "The classic floor method gives equal weight to high, low and close.",
+    ["fib", "rr"],
+  ),
+  tool(
+    "flat",
+    "Break-even Price",
+    0,
+    Equal,
+    "exit scratch",
+    [entry, qty, side, fees],
+    (v) => {
+      const n = v.entry + (v.side * v.fees) / v.qty;
+      check(n >= 0, "Fees exceed maximum short gain.");
+      return [
+        ["Break-even exit", n, "$"],
+        ["Cost per unit", v.fees / v.qty, "$"],
+      ];
+    },
+    "Find the exit price that offsets the total cash cost of a long or short trade.",
+    "Add total fees per unit to long entry or subtract them from short entry.",
+    "A short at 100 for 10 units with total charges of 5 breaks even at 99.50.",
+    "Fixed quantity, single currency, no contract multiplier.",
+    "Forgetting a fixed closing fee.",
+    "Will variable commissions change this?",
+    "Yes. The model takes the total cost as a known cash amount.",
+    ["pnl", "fees"],
+  ),
+  tool(
+    "fees",
+    "Trading Fee Comparison",
+    0,
+    Coins,
+    "venue costs commission basis points",
+    [
+      m("volume", "Notional per fill", 10000),
+      count("fills", "Number of fills", 10),
+      p("a", "Rate A", 0.1),
+      p("b", "Rate B", 0.05),
+      m("fixedA", "Flat fee A", 0),
+      m("fixedB", "Flat fee B", 0),
+    ],
+    (v) => {
+      const a = (v.fixedA + (v.volume * v.a) / 100) * v.fills,
+        b = (v.fixedB + (v.volume * v.b) / 100) * v.fills;
+      return [
+        ["A minus B", a - b, "$"],
+        ["Cost A", a, "$"],
+        ["Cost B", b, "$"],
+      ];
+    },
+    "Compare two trading tariffs over the same number of executions.",
+    "For each tariff multiply fill count by flat charge plus fill notional times the percentage rate.",
+    "Ten fills of 10,000 at 0.10% cost 100 versus 50 at 0.05%.",
+    "Equal fill sizes. Excludes spreads, minimums, tax and tiering.",
+    "Counting a round trip as one fill.",
+    "What does a negative difference show?",
+    "A costs less than B by the absolute difference.",
+    ["flat", "expectancy"],
+  ),
+  tool(
+    "liquidation",
+    "Liquidation Price Estimate",
+    3,
+    TrendingDown,
+    "isolated maintenance margin",
+    [
+      entry,
+      side,
+      f("leverage", "Leverage", 10, "×", 1, 1000),
+      p("maintenance", "Maintenance margin", 0.5, 0, 99),
+    ],
+    (v) => {
+      const m = v.maintenance / 100,
+        l = 1 / v.leverage;
+      check(l > m, "Initial margin must exceed maintenance.");
+      const mark = (v.entry * (1 - v.side * l)) / (1 - v.side * m);
+      return [
+        ["Estimated mark", mark, "$"],
+        ["Adverse distance", (100 * Math.abs(mark - v.entry)) / v.entry, "%"],
+      ];
+    },
+    "Estimate an isolated linear contract threshold under a constant maintenance fraction.",
+    "Set initial margin per unit plus signed price movement equal to maintenance rate times mark. Long mark = entry × (1 − 1/leverage)/(1 − rate). Reverse both signs for shorts.",
+    "At 10× on a 100 long with zero maintenance, the simplified threshold is 90.",
+    "Indicative only. Exchange rules, mark calculations, collateral, fee reserves, tiers and funding can change liquidation materially.",
+    "Using this for cross margin or inverse contracts.",
+    "Is this an exchange liquidation quote?",
+    "No. Verify the actual threshold with the exchange.",
+    ["margin", "funding"],
+  ),
+  tool(
+    "prop",
+    "Prop Firm Challenge",
+    0,
+    FlaskConical,
+    "simulation probability rules evaluation",
+    [
+      win,
+      count("reward", "Win size in R", 2, 10),
+      count("goal", "Profit target in R", 4, 100),
+      count("floor", "Static loss limit in R", 3, 100),
+      p("daily", "Daily loss limit in R", 2, pos, 100),
+      count("days", "Trading days", 10, 200),
+    ].map((x) => (x.key === "daily" ? { ...x, unit: "R" } : x)),
+    (v) => {
+      const r = challenge(v);
+      return [
+        ["Reach target", r.pass, "%"],
+        ["Breach limit", r.fail, "%"],
+        ["Unresolved", Math.max(0, 100 - r.pass - r.fail), "%"],
+      ];
+    },
+    "Simulate your own static evaluation rules with an exact daily probability tree.",
+    "Move remaining probability mass up by the reward or down by one R each day. Stop at a target or a touched loss limit.",
+    "At 50% wins, one day, 2R wins and a 2R target, the pass probability is 50%.",
+    "One independent trade per day. Daily limit resets each day. No trailing drawdown, time extensions or provider rules are assumed.",
+    "Interpreting unresolved paths as passes.",
+    "What happens at a daily cap of 1R?",
+    "A single loss touches the cap and ends that path.",
+    ["ruin", "expectancy"],
+  ),
+  tool(
+    "cagr",
+    "CAGR",
+    1,
+    TrendingUp,
+    "annualised geometric rate",
+    [
+      m("initial", "Starting capital", 1000, pos),
+      m("final", "Ending capital", 1210),
+      f("duration", "Years elapsed", 2, "yr", pos, 200),
+    ],
+    (v) => [
+      [
+        "Annualised growth",
+        100 * ((v.final / v.initial) ** (1 / v.duration) - 1),
+        "%",
+      ],
+      ["Total return", 100 * (v.final / v.initial - 1), "%"],
+    ],
+    "Convert a start and end value into an equivalent compound annual rate.",
+    "Take the end-to-start ratio to the power of one divided by elapsed years and subtract one.",
+    "1,000 becoming 1,210 over two years implies 10% annually.",
+    "No intervening contributions or withdrawals. A positive start and elapsed period are required.",
+    "Taking the arithmetic average of annual returns.",
+    "Can the result be negative?",
+    "Yes. A final value of zero corresponds to −100%.",
+    ["compound", "investment"],
+  ),
+  tool(
+    "drip",
+    "Dividend Reinvestment",
+    1,
+    Sprout,
+    "drip income",
+    [
+      qty,
+      price,
+      m("div", "Annual dividend per share", 2),
+      p("tax", "Withholding rate", 0),
+      years,
+    ],
+    (v) => {
+      const final =
+        v.qty * (1 + (v.div * (1 - v.tax / 100)) / v.price) ** v.years;
+      return [
+        ["Ending shares", final],
+        ["Additional shares", final - v.qty],
+        ["Final value", final * v.price, "$"],
+      ];
+    },
+    "See how annual distributions can build fractional share ownership.",
+    "Increase shares each year by net distributions divided by reinvestment price.",
+    "Ten shares at 50 paying 2 per year buy 0.4 new shares in year one before tax.",
+    "One payment per year at a fixed price and dividend. Fractional reinvestment, no fees.",
+    "Including dividends again in price appreciation.",
+    "When do new shares earn income?",
+    "A reinvested share participates from the next annual distribution.",
+    ["dividend", "investment"],
+  ),
+  tool(
+    "rebalance",
+    "Portfolio Rebalancing",
+    1,
+    Scale,
+    "allocation weights contributions",
+    [
+      m("a", "Holding A", 6000),
+      m("b", "Holding B", 4000),
+      m("cash", "New capital", 0),
+      p("weight", "Target weight A", 50),
+    ],
+    (v) => {
+      const total = v.a + v.b + v.cash,
+        a = (total * v.weight) / 100;
+      return [
+        ["Trade A", a - v.a, "$"],
+        ["Trade B", total - a - v.b, "$"],
+        ["Target A", a, "$"],
+        ["Target B", total - a, "$"],
+      ];
+    },
+    "Calculate buy and sell amounts to bring two holdings back to target weights.",
+    "Multiply combined value including new cash by the desired weight, then subtract the existing position.",
+    "With 6,000 and 4,000 and no new cash, a 50/50 split means selling 1,000 of A and buying 1,000 of B.",
+    "Fractional trades, immediate execution and no tax or transaction cost.",
+    "Counting the same deposit both in a holding and in new capital.",
+    "What is a negative trade?",
+    "It is a sale in the two-asset model.",
+    ["average", "investment"],
+  ),
+  tool(
+    "opportunity",
+    "Opportunity Cost",
+    1,
+    ArrowRightLeft,
+    "alternative forgone growth",
+    [
+      initial,
+      rate,
+      p("alternative", "Alternative annual return", 5, -99, 1000),
+      years,
+    ],
+    (v) => {
+      const a = v.initial * (1 + v.rate / 100) ** v.years,
+        b = v.initial * (1 + v.alternative / 100) ** v.years;
+      return [
+        ["Alternative minus chosen", b - a, "$"],
+        ["Chosen outcome", a, "$"],
+        ["Alternative outcome", b, "$"],
+      ];
+    },
+    "Compare the future values of two mutually exclusive uses of the same capital.",
+    "Compound the initial amount separately at both annual rates and subtract the chosen value from the alternative.",
+    "At 8% versus 5%, choosing 8% on 1,000 for a year gives a difference of −30.",
+    "Constant net effective returns, ignoring differences in volatility and liquidity.",
+    "Using returns from different horizons.",
+    "Can the opportunity cost be negative?",
+    "A negative gap means the chosen path finished higher.",
+    ["cagr", "investment"],
+  ),
+  tool(
+    "fi",
+    "Financial Independence",
+    1,
+    Wallet,
+    "fire spending withdrawal",
+    [
+      m("expenses", "Annual spending", 40000),
+      m("income", "Other annual income", 10000),
+      p("withdraw", "Withdrawal assumption", 4, pos),
+      initial,
+    ],
+    (v) => {
+      const need = Math.max(0, v.expenses - v.income),
+        goal = (100 * need) / v.withdraw;
+      return [
+        ["Illustrative capital target", goal, "$"],
+        ["Spending gap", need, "$"],
+        ["Additional capital", Math.max(goal - v.initial, 0), "$"],
+      ];
+    },
+    "Translate a spending gap into a capital target under a chosen withdrawal assumption.",
+    "Divide positive spending net of other income by the annual withdrawal fraction.",
+    "A 30,000 gap divided by 4% gives 750,000.",
+    "Use consistent purchasing power. No withdrawal rate is guaranteed sustainable.",
+    "Mixing monthly spending with annual income.",
+    "Does this estimate a retirement date?",
+    "It gives a target only. Model the saving period separately.",
+    ["retirement", "savings"],
+  ),
+  tool(
+    "retirement",
+    "Retirement Planning",
+    1,
+    Landmark,
+    "annuity decumulation",
+    [
+      initial,
+      monthly,
+      years,
+      rate,
+      inflation,
+      count("retired", "Years drawing income", 20, 100),
+      p("realRate", "Real return in retirement", 0, -90, 100),
+    ],
+    (v) => {
+      const real = growth(v).at(-1)!.real,
+        r = Math.expm1(Math.log1p(v.realRate / 100) / 12),
+        months = v.retired * 12;
+      return [
+        [
+          "Monthly draw in today’s money",
+          r ? (real * r) / -Math.expm1(-months * Math.log1p(r)) : real / months,
+          "$",
+        ],
+        ["Real starting fund", real, "$"],
+      ];
+    },
+    "Combine a contribution period with a fixed-length drawdown in constant purchasing power.",
+    "Grow month-end savings, discount by inflation, then divide by the present value of a monthly annuity at the chosen real rate.",
+    "A 120,000 real fund at zero real return pays 500 monthly for 20 years.",
+    "End-of-month draws deplete capital. No variability, tax or longevity buffer.",
+    "Entering a nominal rate in the real retirement field.",
+    "Is the payment sustainable indefinitely?",
+    "The last modelled payment uses the remaining fund.",
+    ["fi", "inflation"],
+  ),
+  tool(
+    "statistics",
+    "Return Statistics",
+    1,
+    FlaskConical,
+    "sharpe sortino standard deviation volatility",
+    [
+      ...[-2, 0, 2, -2, 0, 2].map((n, i) =>
+        p("r" + i, "Return " + (i + 1), n, -100, 1000),
+      ),
+      p("benchmark", "Target per period", 0, -100, 1000),
+      f("periods", "Observations per year", 12, "", 1, 252, {
+        1: "Annual",
+        4: "Quarterly",
+        12: "Monthly",
+        52: "Weekly",
+        252: "Trading day",
+      }),
+    ],
+    (v) => {
+      const { mean, deviation, downside } = riskStats(v),
+        scale = Math.sqrt(v.periods);
+      return [
+        ["Sample standard deviation", deviation, "%"],
+        ["Annualised volatility", deviation * scale, "%"],
+        ["Mean excess", mean, "%"],
+        ["Downside deviation", downside, "%"],
+        ...(deviation
+          ? [
+              [
+                "Annualised Sharpe",
+                (mean * scale) / deviation,
+              ] as Outputs[number],
+            ]
+          : []),
+        ...(downside
+          ? [
+              [
+                "Annualised Sortino",
+                (mean * scale) / downside,
+              ] as Outputs[number],
+            ]
+          : []),
+      ];
+    },
+    "Measure sample dispersion, Sharpe and Sortino ratios across six equally spaced returns.",
+    "Subtract a constant periodic benchmark. Divide mean excess by sample standard deviation (n − 1) or root mean squared negative excess (all n). Scale ratios by √periods.",
+    "Two repetitions of −2%, 0%, 2% have sample deviation √(16/5) percentage points and zero Sharpe against zero.",
+    "Use the same risk-free and minimum acceptable return. Annualisation assumes independent stationary increments. Six points are illustrative only.",
+    "Using an annual benchmark alongside monthly observations.",
+    "Why is a ratio missing?",
+    "Zero variance or no negative deviations leave the corresponding ratio undefined.",
+    ["cagr", "expectancy"],
+  ),
+  tool(
+    "mortgage",
+    "Mortgage Overpayment",
+    4,
+    Landmark,
+    "early repayment",
+    [...debtFields, m("extra", "Extra monthly amount", 100)],
+    (v) => {
+      const a = amortize(v),
+        b = amortize(v, v.extra);
+      return [
+        ["Interest saved", a.interest - b.interest, "$"],
+        ["Months saved", a.paid - b.paid],
+        ["Standard payment", a.payment, "$"],
+        ["Accelerated term", b.paid, " months"],
+      ];
+    },
+    "Estimate the reduction in interest and term from a recurring extra payment.",
+    "Roll the balance forward by monthly interest less the scheduled and extra payments until paid. Compare with the original loan.",
+    "For 1,200 over 12 months at 0%, adding 100 each month halves the term to six months.",
+    "Fixed nominal APR, monthly arrears, no penalties or recasting. The final payment is capped at the balance due.",
+    "Including tax and insurance in principal.",
+    "Does the required payment fall?",
+    "The model keeps it constant to shorten the term.",
+    ["loan", "opportunity"],
+  ),
+  tool(
+    "loan",
+    "Loan Repayment",
+    4,
+    Coins,
+    "payment amortization",
+    [...debtFields],
+    (v) => {
+      const a = amortize(v);
+      return [
+        ["Monthly payment", a.payment, "$"],
+        ["Interest", a.interest, "$"],
+        ["Total repaid", v.principal + a.interest, "$"],
+      ];
+    },
+    "Calculate the level monthly instalment on a fully amortising loan.",
+    "Multiply principal by monthly rate and divide by 1 − (1 + monthly rate) raised to minus the term. At zero interest divide principal by months.",
+    "10,000 at 8% nominal for ten months costs about 1,037.03 each month.",
+    "Fixed nominal APR divided by twelve with payments at month end. No fees or balloon.",
+    "Entering years in the monthly term.",
+    "How is interest allocated?",
+    "Each payment first covers accrued interest on the prior balance.",
+    ["mortgage", "debt"],
+  ),
+  tool(
+    "emergency",
+    "Emergency Fund",
+    4,
+    ShieldCheck,
+    "reserve months cover",
+    [
+      m("expenses", "Essential monthly outgoings", 2000, pos),
+      count("months", "Months of cover", 3, 120),
+      m("cash", "Accessible savings", 1000),
+    ],
+    (v) => [
+      ["Reserve gap", Math.max(0, v.expenses * v.months - v.cash), "$"],
+      ["Target reserve", v.expenses * v.months, "$"],
+      ["Existing cover", v.cash / v.expenses, " months"],
+    ],
+    "Estimate how many months of essential costs your accessible savings cover.",
+    "Multiply essentials by chosen months and deduct accessible cash, flooring the gap at zero.",
+    "Three months at 2,000 less 1,000 held leaves a 5,000 gap.",
+    "Stable essential expenses and no interest or other income. Choose your own horizon.",
+    "Including inaccessible funds in available cash.",
+    "Why can the gap be zero?",
+    "Existing cash may exceed the chosen target.",
+    ["savingrate", "savings"],
+  ),
+  tool(
+    "debt",
+    "Debt Snowball vs Avalanche",
+    4,
+    Scale,
+    "minimum interest payoff",
+    [
+      m("first", "Debt A", 1000, pos),
+      p("apr", "APR A", 5),
+      m("minA", "Minimum A", 30),
+      m("second", "Debt B", 2000, pos),
+      p("other", "APR B", 15),
+      m("minB", "Minimum B", 50),
+      m("payment", "Monthly budget", 200, pos),
+    ],
+    (v) => {
+      const a = payoff(v, false),
+        b = payoff(v, true);
+      return [
+        ["Snowball minus avalanche interest", a.interest - b.interest, "$"],
+        ["Snowball interest", a.interest, "$"],
+        ["Avalanche interest", b.interest, "$"],
+        ["Snowball months", a.months],
+        ["Avalanche months", b.months],
+      ];
+    },
+    "Compare targeting the smaller balance with targeting the higher rate on two debts.",
+    "Accrue APR/12 monthly, pay both fixed minimums, then apply spare budget by priority. Roll unused money to the other debt immediately.",
+    "At 0% on both debts, 1,000 and 2,000 with a budget of 200 take 15 months either way.",
+    "Monthly priority by opening balances or APR. No new spending. Ties favour A. Payoff must fit 1,200 months.",
+    "Adding minimums to a budget that already includes them.",
+    "What if a minimum exceeds the amount due?",
+    "Only the amount due is paid, freeing cash that month.",
+    ["loan", "mortgage"],
+  ),
+  tool(
+    "savingrate",
+    "Savings Rate",
+    4,
+    Wallet,
+    "income budget",
+    [
+      m("income", "Net monthly income", 4000, pos),
+      m("expenses", "Monthly spending", 3000),
+    ],
+    (v) => [
+      ["Savings rate", (100 * (v.income - v.expenses)) / v.income, "%"],
+      ["Monthly surplus", v.income - v.expenses, "$"],
+      ["Annualised surplus", 12 * (v.income - v.expenses), "$"],
+    ],
+    "Measure the share of take-home pay left after monthly spending.",
+    "Divide net income less spending by net income. Multiply by 100 for percent.",
+    "4,000 net less 3,000 expenses leaves 25% available.",
+    "Treat transfers to savings as retained income. The annual figure assumes twelve equal months.",
+    "Counting a transfer as an expense.",
+    "Can the rate fall below zero?",
+    "Spending more than income creates a negative rate.",
+    ["emergency", "fi"],
+  ),
+  tool(
+    "worth",
+    "Net Worth",
+    4,
+    Layers,
+    "assets liabilities equity",
+    [
+      m("cash", "Cash", 5000),
+      m("investments", "Investments", 20000),
+      m("property", "Property and other assets", 150000),
+      m("debt", "Secured debt", 100000),
+      m("other", "Other liabilities", 2000),
+    ],
+    (v) => [
+      [
+        "Net worth",
+        v.cash + v.investments + v.property - v.debt - v.other,
+        "$",
+      ],
+      ["Assets", v.cash + v.investments + v.property, "$"],
+      ["Liabilities", v.debt + v.other, "$"],
+    ],
+    "Build a balance sheet from a single-date estimate of assets and obligations.",
+    "Add cash, investments and other property, then subtract both debt balances.",
+    "Assets of 175,000 less 102,000 of debt leave net worth of 73,000.",
+    "All valuations are user estimates in one currency. Disposal costs and tax are excluded.",
+    "Using home equity as property value and deducting the mortgage twice.",
+    "Does net worth measure liquidity?",
+    "It includes assets that may take time to sell.",
+    ["emergency", "fi"],
+  ),
+  tool(
+    "options",
+    "Options Profit and Loss",
+    0,
+    ChartSpline,
+    "call put expiration payoff",
+    [
+      f("kind", "Contract", 1, "", -1, 1, { 1: "Call", [-1]: "Put" }),
+      side,
+      m("strike", "Strike", 100, pos),
+      m("premium", "Premium per unit", 5),
+      m("spot", "Price at expiration", 120),
+      count("contracts", "Contracts", 1),
+      f("mult", "Units per contract", 100, "", pos),
+      fees,
+    ],
+    (v) => {
+      const intrinsic = Math.max(0, v.kind * (v.spot - v.strike));
+      return [
+        [
+          "Expiration P&L",
+          (intrinsic - v.premium) * v.side * v.mult * v.contracts - v.fees,
+          "$",
+        ],
+        ["Intrinsic per unit", intrinsic, "$"],
+        ["Total premium", v.premium * v.mult * v.contracts, "$"],
+      ];
+    },
+    "Calculate a single long or short call or put payoff at expiration.",
+    "Use positive spot minus strike for calls or positive strike minus spot for puts. Subtract premium, multiply by direction, multiplier and contracts, then deduct fees.",
+    "One long 100 call at 5 with multiplier 100 and expiration price 120 earns 1,500 before fees.",
+    "Expiration only. No theoretical pre-expiry valuation, early exercise or settlement effects. Uncovered short calls can have unlimited losses.",
+    "Entering a full contract premium as a per-unit amount.",
+    "What happens out of the money?",
+    "Intrinsic value is zero. The signed premium and fees determine P&L.",
+    ["pnl", "flat"],
+  ),
+  tool(
+    "funding",
+    "Funding Fee",
+    3,
+    ArrowRightLeft,
+    "perpetual swap",
+    [
+      m("notional", "Position notional", 10000),
+      side,
+      p("funding", "Rate per interval", 0.01, -100),
+      count("intervals", "Funding events", 3),
+    ],
+    (v) => [
+      [
+        "Net funding cash flow",
+        (-v.side * v.notional * v.funding * v.intervals) / 100,
+        "$",
+      ],
+      ["Per event", (-v.side * v.notional * v.funding) / 100, "$"],
+    ],
+    "Model periodic transfers between long and short perpetual positions.",
+    "Multiply notional by interval rate and event count. Negate for longs under the positive-rate convention.",
+    "Three 0.01% payments on a 10,000 long give a −3 cash flow.",
+    "Static linear notional and rate, held across every event. Actual venue schedules and rates vary.",
+    "Entering an annual rate instead of an interval rate.",
+    "What does a positive cash flow mean?",
+    "The selected side receives funding under these assumptions.",
+    ["liquidation", "crypto"],
   ),
 ];
 export const byId = (id: string) => tools.find((t) => t.id === id)!;
