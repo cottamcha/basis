@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -109,7 +110,7 @@ function Content({ item, patch }: WidgetProps) {
           <div className="result">
             <small>{rows[0][0]}</small>
             <strong className="lime">
-              {fmt(rows[0][1], rows[0][2], c, p.locale)}
+              <Amount>{fmt(rows[0][1], rows[0][2], c, p.locale)}</Amount>
             </strong>
           </div>
         ) : (
@@ -156,7 +157,9 @@ function Content({ item, patch }: WidgetProps) {
             <div className="result">
               {s.closed.length} closed · {fmt(s.rate, "%")} wins
               <strong>
-                {fmt(s.total, "$", p.currency, p.locale)} {p.currency}
+                <Amount>
+                  {fmt(s.total, "$", p.currency, p.locale) + " " + p.currency}
+                </Amount>
               </strong>
             </div>
           ) : (

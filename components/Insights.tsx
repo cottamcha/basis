@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import Link from "next/link";
 import { Lightbulb } from "lucide-react";
 import { useState } from "react";
@@ -17,7 +18,9 @@ export function Observations({ items }: { items: Insight[] }) {
                 <Lightbulb />
                 {x.title}
               </h3>
-              <strong className="heroValue">{x.metric}</strong>
+              <strong className="heroValue">
+                <Amount>{x.metric}</Amount>
+              </strong>
               <small>
                 {x.period} · n = {x.n}
               </small>

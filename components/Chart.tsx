@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState, useRef, useEffect, useMemo } from "react";
+import { Amount } from "./Amount";
 import { fmt } from "@/lib/config";
 import { useStore } from "@/lib/state";
 export const colours = [
@@ -140,7 +141,7 @@ export default function Chart({
     top = Math.max(max + step * 0.23, step * 0.2),
     count = Math.floor((top - floor) / step);
   const y = (n: number) => 100 * ((top - n) / (top - floor)),
-    end = Math.max(...lines.map((l) => l.length)) - 1;
+    end = Math.max(2, ...lines.map((l) => l.length)) - 1;
   const paths = useMemo(
     () =>
       lines.map((l) =>
@@ -155,6 +156,14 @@ export default function Chart({
     notation: max - min > 1e14 || step < 0.01 ? "scientific" : "compact",
     maximumFractionDigits: 1,
   });
+  const grid = Array.from({ length: count + 1 }, (_, i) => {
+    const n = floor + i * step;
+    const label =
+      axis.format(Math.abs(n) < step * 1e-8 ? 0 : n) +
+      (unit === "%" ? "%" : "");
+    return { label, top: y(n) + "%" };
+  });
+  const axisLength = Math.max(...grid.map((tick) => tick.label.length));
   const visible = (i: number) =>
     !legend || !hidden.includes(i) || hidden.length >= lines.length;
   const describe = (at: number | null) =>
@@ -172,6 +181,7 @@ export default function Chart({
     <div className={"chartbox " + (!legend ? "paths" : "")}>
       <div
         className="chart"
+        style={{ "--axis-length": axisLength } as React.CSSProperties}
         tabIndex={0}
         role="slider"
         aria-label={labels.join(", ") + " by " + x}
@@ -210,17 +220,11 @@ export default function Chart({
           hover(Math.round(((e.clientX - b.left) / b.width) * end));
         }}
       >
-        {Array.from({ length: count + 1 }, (_, i) => {
-          const n = floor + i * step;
-          return (
-            <div key={i} style={{ top: y(n) + "%" }} className="gridline">
-              <span>
-                {axis.format(Math.abs(n) < step * 1e-8 ? 0 : n)}
-                {unit === "%" ? "%" : ""}
-              </span>
-            </div>
-          );
-        })}
+        {grid.map(({ label, top }, i) => (
+          <div key={i} style={{ top }} className="gridline">
+            <span>{label}</span>
+          </div>
+        ))}
         <svg viewBox="0 0 1000 100" aria-hidden preserveAspectRatio="none">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -283,7 +287,7 @@ export default function Chart({
           })}
         <div className="axis">
           {Array.from({ length: ticks + 1 }, (_, i) => (
-            <span key={i}>
+            <span key={i} style={{ left: (100 * i) / ticks + "%" }}>
               {i === 0 && x === "Year"
                 ? "Now"
                 : (x === "Year" ? "Yr " : "") + Math.round((i * end) / ticks)}
@@ -291,10 +295,18 @@ export default function Chart({
           ))}
         </div>
         {idx !== null && (
-          <div className="cursor" style={{ left: (100 * idx) / end + "%" }}>
+          <div
+            className="cursor"
+            style={
+              { "--point": (100 * idx) / end + "%" } as React.CSSProperties
+            }
+          >
             <div
               className="glass"
-              style={idx / end > 0.5 ? { right: 10 } : { left: 10 }}
+              style={
+                { "--anchor": (100 * idx) / end + "cqi" } as React.CSSProperties
+              }
+              data-side={idx / end > 0.5 ? "left" : "right"}
             >
               {x} {idx}
               {lines.slice(0, 3).map(
@@ -302,9 +314,13 @@ export default function Chart({
                   visible(i) &&
                   idx < l.length && (
                     <div key={i}>
-                      <i style={{ background: colours[i] }} />
-                      {labels[i] || "Path " + (i + 1)}{" "}
-                      <strong>{number(l[idx])}</strong>
+                      <span>
+                        <i style={{ background: colours[i] }} />
+                        {labels[i] || "Path " + (i + 1)}
+                      </span>{" "}
+                      <strong>
+                        <Amount>{number(l[idx])}</Amount>
+                      </strong>
                     </div>
                   ),
               )}

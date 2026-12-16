@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useState } from "react";
 import Link from "next/link";
 import { BookMarked } from "lucide-react";
@@ -57,7 +58,7 @@ export function Comparison({ a, b }: { a: Scenario; b: Scenario }) {
                       background: j ? "var(--compare)" : "var(--accent)",
                     }}
                   />
-                  {j ? "B" : "A"} · {fmt(x, u, c)}
+                  <Amount>{(j ? "B" : "A") + " · " + fmt(x, u, c)}</Amount>
                 </div>
               ))}
             </div>
@@ -237,7 +238,7 @@ export default function Library() {
                 {s.name}
               </h2>
               <strong className="accent">
-                {fmt(r[1], r[2], s.currency, p.locale)}
+                <Amount>{fmt(r[1], r[2], s.currency, p.locale)}</Amount>
               </strong>
             </div>
             <small>

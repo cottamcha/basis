@@ -97,7 +97,13 @@ export function Fields({
           );
         const edit = (n: number) => change({ ...v, [x.key]: n });
         return (
-          <div className="field" key={x.key}>
+          <div
+            className={
+              "field" +
+              (!x.options && String(v[x.key]).length > 8 ? " longInput" : "")
+            }
+            key={x.key}
+          >
             <span>{x.label}</span>
             {x.key === "side" && x.options ? (
               <div className="direction" role="group" aria-label={x.label}>

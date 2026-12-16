@@ -11,6 +11,12 @@ Use a Node-capable server or container under a plan that allows commercial, ad-s
 5. Run `pnpm e2e` against a clean local production instance. Test backups in an isolated profile. Check deployment headers and prevent the host from injecting tracking scripts or recording sensitive request content. Add deployment-specific CSP restrictions and HSTS after validating the chosen host, assets and worker.
 6. Retain the previous build and lockfile for rollback. Test storage migrations with copies of anonymised fixtures before releasing schema changes. An older client may be unable to read newer records.
 
+## Public URLs and owner details
+
+Set NEXT_PUBLIC_SITE_URL explicitly for a custom domain. Static metadata and generated links use this HTTPS origin, then Vercel’s project production hostname, then the current public HTTPS origin for browser actions, with https://basis-puce.vercel.app as the final fallback. Invalid or local origins are ignored. Update any previously distributed iframe snippets after redeploying.
+
+The public contact address and terms are managed in `lib/site.ts`. Without a valid NEXT_PUBLIC_CONTACT, the contact page directs visitors to calculation help. Review and replace the usage terms there as appropriate before release. Page titles do not indicate legal approval.
+
 ## Application updates and embeds
 
 Use HTTPS for service worker installation. Each build uses NEXT_PUBLIC_RELEASE or a generated build-time stamp. Choose a unique value per build when overriding it. Serve /sw.js without caching. Only parameter-free public calculator documents, public static assets and the offline fallback are eligible for caching. Private records remain client-side. Check update prompts with two successive releases. Verify a visited calculator offline, test the fallback and confirm private pages are absent from Cache Storage. Test native install and uninstallation on target devices. Back up first.

@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import type { Values } from "@/lib/math";
 import { fmt } from "@/lib/config";
 import { useStore } from "@/lib/state";
@@ -93,7 +94,8 @@ export function Instrument({
       <div className="between">
         <small>{v.side === 1 ? "Long" : "Short"} · Price distance</small>
         <strong>
-          {fmt(risk)} to stop · {fmt((100 * risk) / v.entry, "%")}
+          <Amount>{fmt(risk)}</Amount> to stop ·{" "}
+          <Amount>{fmt((100 * risk) / v.entry, "%")}</Amount>
         </strong>
       </div>
       <div

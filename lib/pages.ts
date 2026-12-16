@@ -1,3 +1,4 @@
+import { owner } from "./site";
 import { guides } from "./learn";
 import { brand, categories, sims, simPath } from "./config";
 import { tools } from "./tools";
@@ -9,7 +10,9 @@ export const info: Record<string, [string, string]> = {
   ],
   "/contact": [
     "Contact",
-    "For a calculation question, include the name of the tool and a fictional example. Keep private financial data, backups and account identifiers out of correspondence.",
+    owner.contact
+      ? "For a calculation question, include the name of the tool and a fictional example. Keep private financial data, backups and account identifiers out of correspondence."
+      : "Direct email support is currently unavailable. For help checking a result, see the calculation methodology and the worked example on each calculator.",
   ],
   "/privacy": [
     "Privacy information",
@@ -19,10 +22,7 @@ export const info: Record<string, [string, string]> = {
     "Cookies and storage",
     "Core tools require no advertising cookies. Local browser storage remembers your preferences and records. Clearing it removes saved data. Optional advertising and analytics are disabled in the default installation.",
   ],
-  "/terms": [
-    "Terms · Draft",
-    "These tools are for personal educational use. Verify results independently before relying on them. You control your inputs and backups. Availability and uninterrupted storage cannot be guaranteed. These draft terms require owner review before public release.",
-  ],
+  "/terms": ["Terms of use", owner.terms],
   "/disclaimer": [
     "Financial information disclaimer",
     "This software provides illustrative calculations only. It offers no personal recommendations, trading signals or guarantees. Hypothetical returns are uncertain. Leverage can cause losses beyond posted collateral. Confirm prices, costs and contract specifications independently.",

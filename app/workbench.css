@@ -14,7 +14,7 @@
   --right: 161px;
   --h: 41px;
   position: relative;
-  padding-top: 35px;
+  padding-top: 57px;
 }
 .market {
   display: grid;
@@ -60,7 +60,7 @@
   position: absolute;
   left: var(--left);
   right: var(--right);
-  top: 35px;
+  top: 57px;
   background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/12.5%
     100%;
   border-right: 1px solid var(--line);
@@ -119,15 +119,39 @@
   z-index: 1;
   top: -5px;
   bottom: 2px;
-  border-left: 1px solid var(--ice);
-  transition: left 0.4s;
+  left: 0;
+  right: 0;
   pointer-events: none;
 }
-.now span {
-  z-index: 2;
+.now::before,
+.now i {
   position: absolute;
-  top: -26px;
-  transform: translateX(-50%);
+  left: var(--point);
+  transition: left 0.4s;
+}
+.now::before {
+  content: "";
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--ice);
+}
+.now span,
+.ticks span,
+.market .mono {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  flex: none;
+}
+.now span {
+  --stamp: calc(5ch + 18px);
+  position: absolute;
+  width: var(--stamp);
+  text-align: center;
+  left: clamp(0px, calc(var(--point) - var(--stamp) / 2), 100% - var(--stamp));
+  transition: left 0.4s;
+  top: -47px;
   font-size: 11px;
   font-weight: 600;
   background: var(--ice);
@@ -476,9 +500,7 @@ details .arrow {
 .widgets .wide {
   grid-column: 1/-1;
 }
-.widgets .panel,
-.calendar,
-.hist,
+.widgets .panel :is(p, h2),
 pre {
   overflow-wrap: anywhere;
 }
@@ -626,7 +648,8 @@ tr:hover {
 }
 .calendar {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(max-content, 1fr));
+  overflow-x: auto;
   text-align: center;
   gap: 6px;
 }
@@ -639,6 +662,7 @@ tr:hover {
   padding: 8px 2px;
 }
 .calendar span {
+  white-space: nowrap;
   display: block;
   font-size: 11px;
 }
@@ -959,26 +983,12 @@ tr:hover {
 .sessions.fullSession .between:first-child select {
   max-width: 210px;
 }
-@container (max-width:585px) {
+@container (max-width:260px) {
+  .ticks span:not(:first-child, :last-child) {
+    display: none;
+  }
   .timeline {
-    padding-top: 57px;
-  }
-  .tracks {
-    top: 57px;
-  }
-  .now span {
-    top: -47px;
-  }
-  .now {
-    top: -5px;
-  }
-  .now:before {
-    content: "";
-    position: absolute;
-    bottom: 100%;
-    height: 25px;
-    left: -1px;
-    border-left: 1px dotted var(--highlight);
+    --right: 16px;
   }
 }
 @media (max-width: 940px) {

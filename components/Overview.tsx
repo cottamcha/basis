@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUp, ArrowDown, SlidersHorizontal } from "lucide-react";
@@ -116,7 +117,9 @@ export function OverviewSection({ name }: { name: string }) {
       <section className="panel">
         {head}
         <strong className="heroValue">
-          {a.value === null ? "Awaiting marks" : fmt(a.value, "$", c)}
+          <Amount>
+            {a.value === null ? "Awaiting marks" : fmt(a.value, "$", c)}
+          </Amount>
         </strong>
         <small>
           Manual value · {c} · Net contributions {fmt(a.contributed, "$", c)}
@@ -130,7 +133,9 @@ export function OverviewSection({ name }: { name: string }) {
     return (
       <section className="panel">
         {head}
-        <strong className="heroValue">{fmt(s.total, "$", c)}</strong>
+        <strong className="heroValue">
+          <Amount>{fmt(s.total, "$", c)}</Amount>
+        </strong>
         <small>
           {s.closed.length} realised trades · {c}
         </small>

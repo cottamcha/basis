@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -93,17 +94,19 @@ function Projection() {
           <small>Projected value · Hypothetical</small>
           <div className="row wrap">
             <strong className="big" key={value}>
-              {parts ? (
-                <>
-                  {parts[1]}
-                  <span>
-                    {parts[2]}
-                    {parts[3]}
-                  </span>
-                </>
-              ) : (
-                value
-              )}
+              <Amount text={value}>
+                {parts ? (
+                  <>
+                    {parts[1]}
+                    <span>
+                      {parts[2]}
+                      {parts[3]}
+                    </span>
+                  </>
+                ) : (
+                  value
+                )}
+              </Amount>
             </strong>
             {!!a.paid && (
               <span
@@ -138,15 +141,15 @@ function Projection() {
       >
         <span>
           <small>Initial investment</small>
-          {short(v.initial)}
+          <Amount>{short(v.initial)}</Amount>
         </span>
         <span>
           <small>Monthly deposit</small>
-          {short(v.monthly)}
+          <Amount>{short(v.monthly)}</Amount>
         </span>
         <span>
           <small>Annual return</small>
-          {v.rate}%
+          <Amount>{String(v.rate) + "%"}</Amount>
         </span>
         <i className="glass">
           <SlidersHorizontal />
@@ -225,7 +228,7 @@ function Quick() {
               <div key={label}>
                 <small>{label}</small>
                 <strong key={n} className={i ? "" : "accent"}>
-                  {fmt(n, u, p.currency, p.locale)}
+                  <Amount>{fmt(n, u, p.currency, p.locale)}</Amount>
                 </strong>
               </div>
             ))}

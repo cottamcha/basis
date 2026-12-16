@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useState } from "react";
 import { Plus, ChartPie } from "lucide-react";
 import { useStore, update, notify } from "@/lib/state";
@@ -105,7 +106,7 @@ function Allocation({ p, c }: { p: ReturnType<typeof ledger>; c: string }) {
               />
               {s.name}
               <small>
-                {fmt(s.value, "$", c)} · {s.share.toFixed(1)}%
+                <Amount>{fmt(s.value, "$", c)}</Amount> · {s.share.toFixed(1)}%
               </small>
             </button>
           ))}
@@ -219,7 +220,9 @@ export default function Portfolio() {
         <>
           <section className="panel">
             <small>Manual value · {c}</small>
-            <strong className="heroValue">{money(p.value)}</strong>
+            <strong className="heroValue">
+              <Amount>{money(p.value)}</Amount>
+            </strong>
             <div className="resultGrid metrics">
               {Object.entries({
                 "Invested cost": p.basis,
@@ -231,7 +234,9 @@ export default function Portfolio() {
               }).map(([label, v]) => (
                 <div key={label} className="result">
                   <small>{label}</small>
-                  <strong>{money(v)}</strong>
+                  <strong>
+                    <Amount>{money(v)}</Amount>
+                  </strong>
                 </div>
               ))}
             </div>
@@ -275,7 +280,9 @@ export default function Portfolio() {
                     <h3>
                       {h.symbol} · {h.name}
                     </h3>
-                    <strong>{money(h.value)}</strong>
+                    <strong>
+                      <Amount>{money(h.value)}</Amount>
+                    </strong>
                   </div>
                   <small>
                     {h.category} · {fmt(h.units)} units · Basis {money(h.basis)}{" "}
@@ -294,10 +301,15 @@ export default function Portfolio() {
                         width: (100 * Math.abs(h.gain ?? 0)) / maxGain + "%",
                       }}
                     />
-                    Open gain {money(h.gain)}{" "}
-                    {h.basis && h.gain !== null
-                      ? " · " + fmt((100 * h.gain) / h.basis, "%")
-                      : ""}
+                    Open gain <Amount>{money(h.gain)}</Amount>{" "}
+                    {h.basis && h.gain !== null ? (
+                      <>
+                        {" "}
+                        · <Amount>{fmt((100 * h.gain) / h.basis, "%")}</Amount>
+                      </>
+                    ) : (
+                      ""
+                    )}
                   </div>
                 </div>
               ))}

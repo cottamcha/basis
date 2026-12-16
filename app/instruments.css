@@ -296,6 +296,7 @@ option {
   font-size: 12px;
 }
 .hist {
+  container-type: inline-size;
   height: 160px;
   display: flex;
   align-items: end;
@@ -321,14 +322,19 @@ option {
   padding: 10px;
   display: none;
   z-index: 1;
-  width: 126px;
+  width: max-content;
+  max-width: 100cqi;
   font-size: 12px;
   border-radius: 12px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  pointer-events: none;
+  /* Each of the 16 bins has a 5px gap to the next bin. */
+  --start: calc(var(--bin) * (100cqi + 5px) / 16);
+  transform: translateX(min(0px, 100cqi - var(--start) - 100%));
 }
-.hist > div:nth-child(n + 9) span {
-  left: auto;
-  right: 0;
+.hist b {
+  display: inline-block;
+  white-space: nowrap;
 }
 .hist > div:is(:hover, :focus) span {
   display: block;
@@ -373,6 +379,7 @@ option {
 @media (max-width: 760px) {
   .floatingResult {
     display: flex;
+    flex-wrap: wrap;
     position: sticky;
     top: 64px;
     z-index: 3;
@@ -387,6 +394,7 @@ option {
     overflow-wrap: anywhere;
   }
   .floatingResult strong {
+    margin-left: auto;
     text-align: right;
   }
   .calculator label input {
@@ -525,5 +533,71 @@ option {
   }
   .tradeFields .tradeStatus select {
     width: calc(50% - 5px);
+  }
+}
+
+/* Size the formatted number to its own column. Keep labels free to wrap. */
+.result,
+.quickResult > div,
+.heroValue,
+.floatingResult,
+.assumptions > span,
+.comparePair .compareBar,
+.distance,
+.holding {
+  container-type: inline-size;
+}
+.amount {
+  display: inline-block;
+  font-size: min(1em, calc(150cqi / var(--characters)));
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.wideAmount {
+  letter-spacing: -0.022em;
+}
+.result:has(.wideAmount),
+.quickResult > div:has(.wideAmount),
+.fields > .longInput {
+  grid-column: 1 / -1;
+}
+.longInput .input input {
+  font-size: 16px;
+}
+.longInput .steppers {
+  flex: none;
+}
+.input > span,
+.badge,
+.levels strong,
+.tuner strong,
+.between.mono small,
+.between span.mono,
+.clockTile strong {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  flex: none;
+}
+.levels,
+.tuner .between,
+.distance > .between {
+  flex-wrap: wrap;
+}
+.levels > div {
+  flex: none;
+  max-width: 100%;
+}
+@container (max-width: 370px) {
+  .longInput .steppers {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .comparePair:has(.wideAmount) {
+    grid-template-columns: 1fr;
   }
 }

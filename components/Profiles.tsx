@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useState } from "react";
 import {
   Wallet,
@@ -123,11 +124,14 @@ export default function Profiles() {
                 </button>
               </div>
               <strong className="heroValue">
-                {x.currency}{" "}
-                {x.balance.toLocaleString(p.locale, {
-                  minimumFractionDigits: x.precision,
-                  maximumFractionDigits: x.precision,
-                })}
+                <Amount>
+                  {x.currency +
+                    " " +
+                    x.balance.toLocaleString(p.locale, {
+                      minimumFractionDigits: x.precision,
+                      maximumFractionDigits: x.precision,
+                    })}
+                </Amount>
               </strong>
               <p>
                 Started at {fmt(x.starting, "$", x.currency)} · {x.risk}% risk ·{" "}

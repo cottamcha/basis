@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useEffect, useState } from "react";
 import {
   Copy,
@@ -21,6 +22,7 @@ import {
   track,
 } from "@/lib/state";
 import { type Scenario } from "@/lib/data";
+import { siteOrigin } from "@/lib/site";
 import { fmt, simPath } from "@/lib/config";
 import { growth, type Values } from "@/lib/math";
 import { Favourite, Currency, Fields, Modal } from "./ui";
@@ -75,7 +77,7 @@ function Results({ t, v, c }: { t: Tool; v: Values; c: string }) {
           <div className="result" key={label}>
             <small>{label}</small>
             <strong key={n} className={i === 0 ? "lime" : ""}>
-              {fmt(n, u, c, locale)}
+              <Amount>{fmt(n, u, c, locale)}</Amount>
             </strong>
             <button
               className="miniCopy"
@@ -268,7 +270,7 @@ function Engine({ t, ready }: { t: Tool; ready: boolean }) {
         <div className="floatingResult" aria-hidden="true">
           <small>{rows[0][0]}</small>
           <strong className="mono lime">
-            {fmt(rows[0][1], rows[0][2], c, p.locale)}
+            <Amount>{fmt(rows[0][1], rows[0][2], c, p.locale)}</Amount>
           </strong>
         </div>
       )}
@@ -473,7 +475,7 @@ function Engine({ t, ready }: { t: Tool; ready: boolean }) {
                   </p>
                 )}
                 <strong>
-                  {rows[0][0]} · {fmt(amount, rows[0][2], c)}
+                  {rows[0][0]} · <Amount>{fmt(amount, rows[0][2], c)}</Amount>
                 </strong>
                 <p>{t.assumption}</p>
               </details>
@@ -688,7 +690,7 @@ function Engine({ t, ready }: { t: Tool; ready: boolean }) {
             className="primary"
             onClick={async () => {
               const copied = await copy(
-                location.origin +
+                siteOrigin(location.origin) +
                   t.href +
                   (keys.length
                     ? "#" +

@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import { useEffect, useState } from "react";
 import { ChartSpline, RotateCcw } from "lucide-react";
 import {
@@ -21,7 +22,9 @@ function Metrics({ items }: { items: [string, string][] }) {
       {items.map(([label, value], i) => (
         <div key={label} className="result">
           <small>{label}</small>
-          <strong className={!i ? "lime" : ""}>{value}</strong>
+          <strong className={!i ? "lime" : ""}>
+            <Amount>{value}</Amount>
+          </strong>
         </div>
       ))}
     </div>
@@ -147,16 +150,21 @@ function Histogram({
           <div
             tabIndex={0}
             key={i}
-            style={{ height: Math.max(2, (n / Math.max(...bins)) * 100) + "%" }}
+            style={
+              {
+                "--bin": i,
+                height: Math.max(2, (n / Math.max(...bins)) * 100) + "%",
+              } as React.CSSProperties
+            }
           >
             <span>
-              {format(low + (i * (high - low)) / 16)} –{" "}
-              {format(low + ((i + 1) * (high - low)) / 16)} · {n} runs
+              <b>{format(low + (i * (high - low)) / 16)}</b> to{" "}
+              <b>{format(low + ((i + 1) * (high - low)) / 16)}</b> · {n} runs
             </span>
           </div>
         ))}
       </div>
-      <div className="between mono">
+      <div className="between wrap mono">
         <small>{format(low)}</small>
         <small>{format(high)}</small>
       </div>

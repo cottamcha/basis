@@ -1,4 +1,5 @@
 "use client";
+import { Amount } from "./Amount";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
@@ -334,7 +335,9 @@ function Analytics({ items, c }: { items: Trade[]; c: string }) {
         }).map(([k, v]) => (
           <div className="result" key={k}>
             <small>{k}</small>
-            <strong>{v}</strong>
+            <strong>
+              <Amount>{v}</Amount>
+            </strong>
           </div>
         ))}
       </div>
@@ -681,9 +684,11 @@ export default function Journal() {
       {inspect && (
         <Modal title={inspect.instrument} close={() => show(undefined)}>
           <strong className="heroValue">
-            {inspect.exit === null
-              ? "Open · unmarked"
-              : fmt(net(inspect), "$", inspect.currency)}
+            <Amount>
+              {inspect.exit === null
+                ? "Open · unmarked"
+                : fmt(net(inspect), "$", inspect.currency)}
+            </Amount>
           </strong>
           <p>
             {inspect.side === 1 ? "Long" : "Short"} · {inspect.qty} ×{" "}

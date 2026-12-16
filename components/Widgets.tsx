@@ -1,8 +1,10 @@
 "use client";
+import { Amount } from "./Amount";
 import { useEffect, useState } from "react";
 import { applyAppearance, tones } from "@/lib/appearance";
 import { byId, defaults, evaluate } from "@/lib/tools";
 import { supported } from "@/lib/embed";
+import { siteOrigin } from "@/lib/site";
 import { brand, currencies, fmt } from "@/lib/config";
 import { copy, track } from "@/lib/state";
 import { Currency, Fields, Select } from "./ui";
@@ -38,7 +40,9 @@ export function Embed({ id }: { id: string }) {
           {rows.map(([k, x, u]) => (
             <div className="result" key={k}>
               <small>{k}</small>
-              <strong>{fmt(x, u, c)}</strong>
+              <strong>
+                <Amount>{fmt(x, u, c)}</Amount>
+              </strong>
             </div>
           ))}
         </div>
@@ -53,6 +57,8 @@ export function Embed({ id }: { id: string }) {
   );
 }
 export default function Widgets() {
+  const [origin, setOrigin] = useState(brand.url);
+  useEffect(() => setOrigin(siteOrigin(location.origin)), []);
   const [id, select] = useState("compound"),
     [theme, mode] = useState("dark"),
     [accent, color] = useState("#81cfff"),
@@ -65,7 +71,7 @@ export default function Widgets() {
       id +
       "?" +
       new URLSearchParams({ theme, accent, currency, density }),
-    src = new URL(path, brand.url).href;
+    src = new URL(path, origin).href;
   const code =
     '<iframe src="' +
     src.replaceAll("&", "&amp;") +

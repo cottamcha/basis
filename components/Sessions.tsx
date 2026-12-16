@@ -197,15 +197,7 @@ export function Sessions({ full = false }: { full?: boolean }) {
             {stamps.map(
               (t, i) =>
                 i % 12 === 0 && (
-                  <span
-                    key={t}
-                    style={{
-                      visibility:
-                        Math.abs((i / 96) * 100 - position) < 6
-                          ? "hidden"
-                          : "visible",
-                    }}
-                  >
+                  <span key={t}>
                     {i === 96 && local(t, zone).minute === 0
                       ? "24:00"
                       : local(t, zone).time}
@@ -234,7 +226,10 @@ export function Sessions({ full = false }: { full?: boolean }) {
             </div>
           )}
           {position >= 0 && position <= 100 && (
-            <div className="now" style={{ left: position + "%" }}>
+            <div
+              className="now"
+              style={{ "--point": position + "%" } as React.CSSProperties}
+            >
               <span>{local(cursor, zone).time}</span>
               <i />
             </div>

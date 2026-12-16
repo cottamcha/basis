@@ -1,6 +1,7 @@
 "use client";
 import { tools, defaults, evaluate } from "@/lib/tools";
 import { slots } from "./AdSlot";
+import { owner } from "@/lib/site";
 import { brand, sims } from "@/lib/config";
 import { useStore } from "@/lib/state";
 export default function Diagnostics() {
@@ -12,7 +13,7 @@ export default function Diagnostics() {
       <p>
         Storage {error || String(ready)} · Ad configuration{" "}
         {process.env.NEXT_PUBLIC_ADS_ENABLED === "true" ? "requested" : "off"} ·
-        Contact {brand.contact ? "set" : "unset"} · External analytics endpoint{" "}
+        Contact {owner.contact ? "set" : "unset"} · External analytics endpoint{" "}
         {process.env.NEXT_PUBLIC_ANALYTICS_ENDPOINT ? "configured" : "off"}
       </p>
       <p>

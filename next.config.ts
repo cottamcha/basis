@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   env: {
+    NEXT_PUBLIC_PRODUCTION_HOST:
+      process.env.VERCEL_PROJECT_PRODUCTION_URL || "",
     NEXT_PUBLIC_RELEASE:
       process.env.NEXT_PUBLIC_RELEASE || Date.now().toString(),
   },

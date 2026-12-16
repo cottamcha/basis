@@ -170,7 +170,13 @@ test("share link is opt-in and omits balances and prices", async ({
   expect(new URL(url).hash).toBe("#risk=2.75");
   expect(url).not.toContain("777777");
   await page.goto("/tools");
-  await page.goto(url);
+  const link = new URL(url);
+  expect(link.origin).toBe(
+    new URL((await page.locator("link[rel=canonical]").getAttribute("href"))!)
+      .origin,
+  );
+  expect(link.protocol).toBe("https:");
+  await page.goto(link.pathname + link.search + link.hash);
   await expect(page.getByLabel("Risk per trade", { exact: true })).toHaveValue(
     "2.75",
   );

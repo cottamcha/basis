@@ -29,6 +29,8 @@ export const metadata = {
   },
   description:
     "Free, private trading calculators, financial simulators and a local trading journal.",
+  openGraph: { url: brand.url, siteName: brand.name, type: "website" },
+  twitter: { card: "summary_large_image" },
   alternates: { canonical: "/" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,3 +1,4 @@
+import { owner } from "@/lib/site";
 import { guides } from "@/lib/learn";
 import { SimulationIndex } from "@/components/SimulationIndex";
 import Link from "next/link";
@@ -29,6 +30,14 @@ function lookup(path: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = "/" + (await params).route.join("/"),
     [title, description] = lookup(path);
+  const images = [
+    {
+      url: brand.url + "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: brand.name + " — " + brand.tagline,
+    },
+  ];
   return {
     title,
     description,
@@ -41,9 +50,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: path,
       siteName: brand.name,
+      images,
       type: "website",
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 export default async function Page({ params }: Props) {
@@ -213,10 +223,10 @@ export default async function Page({ params }: Props) {
         <article className="panel">
           <p>{description}</p>
           {path === "/contact" &&
-            (brand.contact ? (
-              <a href={"mailto:" + brand.contact}>{brand.contact}</a>
+            (owner.contact ? (
+              <a href={"mailto:" + owner.contact}>{owner.contact}</a>
             ) : (
-              <p>No public contact address has been configured.</p>
+              <Link href="/methodology">Calculation methodology</Link>
             ))}
           <div className="row wrap">
             <Link prefetch={false} href="/tools">
